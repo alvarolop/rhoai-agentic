@@ -46,6 +46,17 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
   | `quay.io/aipcc/agentic-ci/claude-sandbox` | The Red Hat `agentic/claude-code` image (Hummingbird Node.js 26, Claude Code 2.1.316, user `sandbox`, home `/sandbox`, label `io.openshell.sandbox.harness=claude-code`) plus CI tooling: `gh`, `glab`, `uv`, `shellcheck`, `shfmt`, the `agentic-ci` package, and a baked `/sandbox/AGENTS.md` | Claude Code inside OpenShell, today |
   | `quay.io/aipcc/agentic-ci/claude-runner` | UBI 10 minimal plus the native `claude` 2.1.251, pinned by SHA-256, user `agent-ci`, same CI tooling | Plain pod or CI job, **not** OpenShell-shaped |
 
+  **`base-images/agentic/<harness>` vs `agentic-ci/<harness>-sandbox`** (checked 2026-12-14): the second is built by [opendatahub-io/agentic-ci](https://github.com/opendatahub-io/agentic-ci) (`images/runner/<harness>/Containerfile.openshell`). It does `FROM quay.io/aipcc/base-images/agentic/<harness>:<older pinned version>@sha256` and adds a static setup shim, the CI tooling (`gh`, `glab`, `uv`, `shellcheck`, `shfmt`, the `agentic-ci` package) and a baked `AGENTS.md`. So:
+
+  | | `base-images/agentic/<harness>` | `agentic-ci/<harness>-sandbox` |
+  |---|---|---|
+  | Purpose | Product image for RHOAI 3.6 (CPE `openshift_ai:3.6`), hardened Hummingbird base, squashed single layer | CI runner image for agentic-ci (agents fixing PRs, Jira and so on) |
+  | Harness version | Latest (codex 0.172.0 on 2026-12-09) | Older pin (codex 0.166.0, opencode 1.19.0) |
+  | Published | codex, goose, openclaw, opencode, pi (claude-code private) | codex, opencode, claude (cursor, pi, goose, openclaw repos empty) |
+  | Use here | **Default** | Claude Code only, until a public `agentic/claude-code` exists |
+
+  The plain `agentic-ci/claude-runner` (and `images/runner/*/Containerfile`) is for the Podman/local backends, not OpenShell. agentic-ci itself pins OpenShell `v0.1.12-rhaiv.0` (ODH builds) in its CI image.
+
   Caveats: the `agentic-ci` builds are for Red Hat's own CI, not a product. The baked `AGENTS.md` steers the agent, so override it. If neither fits, build our own with the native binary rather than the Node.js one, so that a policy can name a single binary. The `Containerfile.openshell` files in agentic-starter-kits ([002](002-agentic-starter-kits.md)) are a fallback, not the default.
 
 ## Kata (OpenShift sandboxed containers)
