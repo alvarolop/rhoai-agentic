@@ -3,3 +3,6 @@
 
 # Upstream reference clone (red-hat-data-services/agentic-starter-kits): read-only, never vendored
 agentic-starter-kits/
+
+# Upstream reference clone (opendatahub-io/praxis-agentic-apis): read-only, never vendored
+praxis-agentic-apis/

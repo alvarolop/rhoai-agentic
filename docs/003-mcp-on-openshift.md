@@ -65,6 +65,6 @@ Things that only exist in the 5.0 docs. None blocks us on 4.22 today; revisit wh
 
 ## Open
 
-- The `MCPServer` CRD fields are marked `// CONFIRM` in the 5.0 source, so they're still a draft.
+- The `MCPServer` CRD fields are marked `// CONFIRM` in the 5.0 source, so they're still a draft. **API group conflict:** the docs say `mcp.openshift.io/v1alpha1`, but praxis-agentic-apis ([004](004-praxis-agentic-apis.md)) uses `mcp.x-k8s.io/v1beta1` with `spec.source.type: ContainerImage`, `spec.config` (port, path, arguments, storage), `spec.network.ingressFrom` and `spec.runtime.security.serviceAccountName`. Trust `oc explain mcpserver` on the cluster.
 - The doc is inconsistent about the gateway namespace: `gateway-namespace` vs `mcp-system`. rhoai-gitops installs the operator in `mcp-gateway-system`.
 - External OIDC on the cluster changes how all users log in. That's a decision for rhoai-gitops, not this repo. Token exchange avoids it.
