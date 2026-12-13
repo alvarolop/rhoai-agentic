@@ -1,2 +1,5 @@
 # Reference material (internal decks, PDFs): never commit
 *.pdf
+
+# Upstream reference clone (red-hat-data-services/agentic-starter-kits): read-only, never vendored
+agentic-starter-kits/
