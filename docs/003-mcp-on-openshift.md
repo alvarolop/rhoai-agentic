@@ -1,0 +1,70 @@
+# MCP on OpenShift: server, gateway, registration
+
+Notes from the "MCP server for Red Hat OpenShift" chapter of the OpenShift docs, read from the source ([openshift/openshift-docs](https://github.com/openshift/openshift-docs), branches `enterprise-4.22` and `enterprise-5.0`, `ai_applications/mcp_server/` and `modules/ai-app-mcp-server-*`). docs.redhat.com blocks automated fetches.
+
+## TL;DR
+
+- **We do not need OpenShift 5 for MCP.** The 5.0 chapter's prerequisite is "Red Hat OpenShift AI v3.5 installed on an OpenShift v4.22 cluster". The lifecycle operator needs RHOAI `3.6.0-ae.2` (Early Access, `beta` channel), or 3.6 GA.
+- **What changes between 4.22 and 5.0 is the install path.** In 4.22 the server is a Helm chart (`openshift-helm-charts/redhat-openshift-mcp-server`). In 5.0 it is a `MCPServer` CR deployed from the RHOAI MCP Catalog and reconciled by the MCP Lifecycle Operator. 5.0 also adds OIDC auth, token exchange, a metrics endpoint and more toolsets.
+- **Registering our own MCP server is the gateway, not the Catalog.** Any server behind an `HTTPRoute` gets into the MCP Gateway with a `MCPServerRegistration`. That answers the "can a company add its own server" question.
+
+## Pieces and CRDs
+
+| Piece | Owner | CRDs |
+|---|---|---|
+| MCP Gateway | Red Hat Connectivity Link (Kuadrant) | `MCPGatewayExtension`, `MCPServerRegistration` (`mcp.kuadrant.io/v1alpha1`, short name `mcpsr`) |
+| MCP Lifecycle Operator | RHOAI 3.6 (Technology Preview) | `MCPServer` (`mcp.openshift.io/v1alpha1`) |
+| MCP Catalog | RHOAI dashboard | creates `MCPServer` CRs |
+| Auth | Kuadrant `AuthPolicy` plus Authorino | `kuadrant.io/v1` |
+| OpenShift MCP server | upstream [containers/kubernetes-mcp-server](https://github.com/containers/kubernetes-mcp-server), image `registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9` | configured through `config.toml` in the `openshift-mcp-server` ConfigMap |
+
+`MCPServer` spec: `source.containerImage.ref`, `version`, `toolsets`, `toolsetConfigs`, `replicas`. Status goes `Accepted` → `Available` → `Verified`; `Verified` means the MCP handshake worked.
+
+## Registering a server (the flow we will reuse for our own)
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: my-server-route, namespace: my-ns }
+spec:
+  parentRefs: [{ kind: Gateway, name: mcp-gateway, namespace: gateway-namespace, sectionName: mcp }]
+  hostnames: [<mcp-gateway-host>]
+  rules: [{ matches: [{ path: { type: PathPrefix, value: /mcp } }], backendRefs: [{ name: my-server, port: 8080 }] }]
+---
+apiVersion: mcp.kuadrant.io/v1alpha1
+kind: MCPServerRegistration
+metadata: { name: my-server, namespace: my-ns }
+spec:
+  prefix: "myserver_"          # tools show up as myserver_<tool>
+  targetRef: { group: gateway.networking.k8s.io, kind: HTTPRoute, name: my-server-route, namespace: my-ns }
+```
+
+`oc get mcpsr -A` shows `READY` and the number of discovered `TOOLS`. Clients connect to `<gateway>/mcp`; for Claude Code that's `.mcp.json` with `"type": "http"`.
+
+## Auth: fits our Keycloak plan
+
+- **Gateway authentication:**
+  - the broker gets `OAUTH_*` env vars, which serve `/.well-known/oauth-protected-resource`;
+  - a Keycloak client scope `mcp-server` is added to the realm's dynamic client registration policy;
+  - an `AuthPolicy` with `jwt.issuerUrl: https://<keycloak>/realms/<realm>`;
+  - mount the Keycloak CA into Authorino if it is private.
+- **Per-tool authorization:** client roles in the token, `resource_access["<ns>/<server>"].roles = [tool names]`. An `AuthPolicy` checks the `x-mcp-toolname` and `x-mcp-servername` headers. This maps directly onto the banking realm: one role per tool per user level.
+- **Server to cluster:**
+  - passthrough (default) needs the cluster to trust Keycloak as an **external OIDC provider**;
+  - otherwise use RFC 8693 token exchange in `config.toml` (`[token_exchange] strategy = "rfc8693"`).
+- Use `denied_resources` in `config.toml` to hide Secrets, ConfigMaps and RBAC objects from the agent.
+
+## OpenShift 5 watch list
+
+Things that only exist in the 5.0 docs. None blocks us on 4.22 today; revisit when we upgrade.
+
+- MCP server through the `MCPServer` CR and Catalog instead of Helm. The 5.0 doc still depends on RHOAI, so on 4.22 + RHOAI 3.6 we probably get the same.
+- `ovn-kubernetes`/`cni-diagnostics` toolsets, and VM management through MCP (`kubevirt` toolset). Both are Technology Preview.
+- OpenShift Lightspeed update assessments, run as an `AgenticRun` CR with results in an `AnalysisResult` CR (Technology Preview): OpenShift itself running agents as CRs.
+- The 4.22 toolset table lists `helm` and `metrics`; the 5.0 one doesn't. We'll have to check whether they were dropped or renamed.
+
+## Open
+
+- The `MCPServer` CRD fields are marked `// CONFIRM` in the 5.0 source, so they're still a draft.
+- The doc is inconsistent about the gateway namespace: `gateway-namespace` vs `mcp-system`. rhoai-gitops installs the operator in `mcp-gateway-system`.
+- External OIDC on the cluster changes how all users log in. That's a decision for rhoai-gitops, not this repo. Token exchange avoids it.
