@@ -39,7 +39,14 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
   | OpenCode | `quay.io/aipcc/base-images/agentic/opencode` | `2.4.3` |
   | Pi | `quay.io/aipcc/base-images/agentic/pi` | `1.7.0` |
 
-  There is no public Claude Code image (proprietary binary), so we build our own with the native binary rather than the Node.js one, so that a policy can name a single binary. The `Containerfile.openshell` files in agentic-starter-kits ([002](002-agentic-starter-kits.md)) are a fallback, not the default.
+  **Claude Code** has no public `base-images/agentic/claude-code` (Quay asks for a login). But its labels say it exists: component `agentic/claude-code-container`, CPE `openshift_ai:3.6`, same GitLab source as the others. So it probably ships with RHOAI 3.6 through registry.redhat.io. Until then there are two public images from the AIPCC agentic CI (checked 2026-12-14, tag `0.5.20.dev0`, rebuilt daily, pin by digest):
+
+  | Image | What it is | Use |
+  |---|---|---|
+  | `quay.io/aipcc/agentic-ci/claude-sandbox` | The Red Hat `agentic/claude-code` image (Hummingbird Node.js 26, Claude Code 2.1.316, user `sandbox`, home `/sandbox`, label `io.openshell.sandbox.harness=claude-code`) plus CI tooling: `gh`, `glab`, `uv`, `shellcheck`, `shfmt`, the `agentic-ci` package, and a baked `/sandbox/AGENTS.md` | Claude Code inside OpenShell, today |
+  | `quay.io/aipcc/agentic-ci/claude-runner` | UBI 10 minimal plus the native `claude` 2.1.251, pinned by SHA-256, user `agent-ci`, same CI tooling | Plain pod or CI job, **not** OpenShell-shaped |
+
+  Caveats: the `agentic-ci` builds are for Red Hat's own CI, not a product. The baked `AGENTS.md` steers the agent, so override it. If neither fits, build our own with the native binary rather than the Node.js one, so that a policy can name a single binary. The `Containerfile.openshell` files in agentic-starter-kits ([002](002-agentic-starter-kits.md)) are a fallback, not the default.
 
 ## Kata (OpenShift sandboxed containers)
 
