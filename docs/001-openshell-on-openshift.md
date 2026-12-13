@@ -1,0 +1,76 @@
+# 001 — OpenShell on OpenShift: what to know before implementing
+
+**TL;DR:** for RHOAI 3.6, install OpenShell gateway chart `0.1.3` and the console (dashboard) chart `0.1.5` with the `registry.redhat.io` images pinned by digest, behind OIDC against our Keycloak. Kata works today as a gateway-wide RuntimeClass. Agents are created through the OpenShell API or CLI, not as Kubernetes manifests.
+
+Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.github.io/agent-ops/wayfinder/#openshell), [opendatahub-io/agent-ops](https://github.com/opendatahub-io/agent-ops) (guides), [opendatahub-io/openshell](https://github.com/opendatahub-io/openshell) (`deploy/rhoai`, the midstream) and [agent-ops PR #15](https://github.com/opendatahub-io/agent-ops/pull/15) (Keycloak guides, still open).
+
+## Versions: pin everything
+
+| What | RHOAI 3.6 | agent-ops guides | Latest ODH build |
+|---|---|---|---|
+| Gateway chart (`oci://ghcr.io/nvidia/openshell/helm-chart`) | `0.1.3` | `0.1.7` | `0.1.12` |
+| Console chart (`oci://quay.io/ai-openshell/charts/console`) | `0.1.5` | — | — |
+| Images | `registry.redhat.io/rhoai/odh-openshell-{gateway,supervisor,sandbox,dashboard}-rhel9@sha256:…` | `quay.io/opendatahub/odh-openshell-*:v0.1.7-rhaiv.0` | `v0.1.12-rhaiv.0` |
+| CLI | matches the gateway chart (`0.1.3`) | `0.1.7` | — |
+
+- ODH published about 24 `vX.Y.Z-rhaiv.N` builds between 2026-11-03 and 2026-12-10. Z-streams move weekly, so never use `odh-stable` or a floating tag.
+- The 3.6 digests live in `deploy/rhoai/config-examples/config.example-rhoai-3.6-postgresql-keycloak.json`; a copy is in [helm-chart-backup](helm-chart-backup/).
+- `deploy/rhoai/install.py` is an interim installer "until an OpenShift Operator deploys OpenShell". It first ships with 3.6 GA. Its README also documents the plain Helm path (gateway values plus dashboard values), which is the one that fits Argo CD.
+
+## Prerequisites on the cluster
+
+- **Red Hat build of Agent Sandbox** operator (0.9.0 in the guides), from the Software Catalog. OpenShell creates its `Sandbox` CRs.
+- OpenShift 4.20 or later, amd64 nodes, OVN-Kubernetes, and a default StorageClass (workspace PVCs).
+- **PostgreSQL 15 or later** for the gateway. SQLite only for a quick test, and it forces a StatefulSet with a single replica. Back up the `openshell-credential-storage-key-encryption-key` Secret together with the database: without it, the stored provider credentials cannot be decrypted.
+- Reruns of the installer refuse namespaces holding gateway key material unless you pass `--adopt-existing`. Never install into an existing Data Science Project, because anyone with edit access there could plant keys.
+
+## How agents get created (affects the chart design)
+
+- A sandbox is created with `openshell sandbox create --from <image> --provider <p> --policy <file>`, or with the Python SDK (`uv add openshell`), through the gateway's gRPC API. The gateway then creates the Agent Sandbox CR and the pods: one workload pod plus one supervisor pod.
+- So an agent is **not** a manifest we can `oc apply`. Declaring agents in Git needs something that calls the gateway, such as a Job or an Argo CD hook running the CLI with a gateway token. Writing `Sandbox` CRs directly would bypass the gateway, its policy and its audit.
+- Profiles and providers are also created through the API: `openshell profile import`, then `openshell provider create`.
+- Ready-made workload images exist for several harnesses: `quay.io/aipcc/base-images/agentic/{opencode,codex,goose,pi}` and `quay.io/opendatahub/odh-openshell-sandbox-openclaw`. Claude Code needs our own image, built with the native binary rather than the Node.js one, so that a policy can name a single binary.
+
+## Kata (OpenShift sandboxed containers)
+
+- It works today, validated on OCP 4.22.22, OSC 1.13.1 and Agent Sandbox 0.9.0 with the `kata` RuntimeClass, under `restricted-v2` with no added capabilities. See the guide `openshell-with-osc.md`.
+- Two steps:
+  1. Approve the RuntimeClass with the label `openshell.ai/sandbox-attachable=true`.
+  2. Set `server.defaultRuntimeClassName=kata` on the gateway chart.
+- The setting is **gateway-wide**: selecting a RuntimeClass per sandbox needs separate driver configuration. One gateway with Kata and another without is the simple way to compare them.
+- Only the workload pod runs in the microVM; the supervisor pod keeps its own runtime. Landlock and seccomp rely on the guest kernel.
+- Not validated: peer pods (`kata-remote`) and GPU runtimes. The nftables initramfs patch is only for the old sidecar topology (0.0.116). Since 0.1.x the supervisor is a separate pod and does not need it.
+
+## Identity: our Keycloak
+
+- The gateway and the dashboard accept any OIDC issuer: S256 PKCE, an HTTPS issuer, and asymmetric signing.
+- PR #15 is the bring-your-own-Keycloak design: one realm shared by several isolated gateways, one per team or namespace. Per gateway it needs:
+  - **API client** `openshell-api-<x>`: no login flows, only client roles `users-<x>` and `administrators-<x>`. Its client ID becomes the token audience.
+  - **Dashboard client** `openshell-dashboard-<x>`: confidential, PKCE S256, redirect `https://dashboard-<ns>.<apps>/oauth2/callback`, used by oauth2-proxy.
+  - **CLI client** `openshell-cli-<x>`: public, PKCE plus device code, redirect `http://127.0.0.1/*`.
+  - Groups mapped to the API client roles. Turn "Full Scope Allowed" off on the dashboard and CLI clients.
+  - Gateway values: `oidc.audience=openshell-api-<x>`, `rolesClaim=resource_access.openshell-api-<x>.roles`, `adminRole` and `userRole`.
+- After login, every user still needs **workspace membership**: `openshell workspace member add --workspace default --subject <id> --role user`. Without it every call fails with `not a member of workspace 'default'`.
+- Separate gateways are still needed to isolate teams: provider and sandbox records are global to a gateway, not per user. That maps onto the banking demo (one gateway per business unit).
+- SPIFFE per sandbox: the guide `agent-identity-openshift.md` uses upstream SPIRE charts (`spire-crds` 0.5.0, `spire` 0.29.0) with a `ClusterSPIFFEID` that selects supervisor pods, plus `server.providerTokenGrants.spiffe.enabled=true`. The deck points to ZTWIM, the OpenShift operator, instead; check which one 3.6 documents.
+
+## Models: RHOAI or MaaS behind a provider
+
+- The guide `inference-routing-rhoai.md` defines a provider profile (`examples/rhoai/openai-compatible.yaml`) that:
+  - allows `GET /v1/models` and `POST /v1/chat/completions` on the model Route;
+  - grants that only to the listed binaries, by canonical path;
+  - injects `OPENAI_API_KEY` as a bearer token.
+- The sandbox only sees `openshell:resolve:*` placeholders; the supervisor swaps in the real token.
+- The guide uses a ServiceAccount token that lasts 1 hour, refreshed with `openshell provider update`. A **MaaS API key** (rhoai-serving `maas/2-api-key.sh`) lives longer and is the better fit for demos.
+- A private CA on the model Route needs `supervisor.network.additionalCaConfigMapName`.
+
+## Observability
+
+- Every allow or deny is an OCSF event: `openshell logs <sandbox> --source sandbox`.
+- `demos/mlflow-openshell-tracing` in agent-ops sends agent traces to MLflow on RHOAI.
+
+## Open questions
+
+- Is OpenShell managed by an operator or the DataScienceCluster in 3.6, or only by Helm or the installer? The installer says the operator comes later.
+- Does the 3.6 dashboard's Agent Ops tab read sandboxes from our gateway, and does it need a specific namespace or label?
+- SPIRE (upstream Helm) or ZTWIM for SPIFFE on 3.6.

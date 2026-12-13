@@ -4,3 +4,4 @@ Short, opinionated notes on the agentic features of RHOAI 3.6, one topic per fil
 
 | # | Topic |
 |---|---|
+| 001 | [OpenShell on OpenShift: what to know before implementing](001-openshell-on-openshift.md) |
