@@ -1,6 +1,6 @@
 # Praxis agentic APIs: what is worth it
 
-[opendatahub-io/praxis-agentic-apis](https://github.com/opendatahub-io/praxis-agentic-apis) is cloned into `praxis-agentic-apis/` (git-ignored, read-only). Snapshot reviewed: commit `bcd5801` (2026-11-13), chart `0.1.0`, no releases.
+[opendatahub-io/praxis-agentic-apis](https://github.com/opendatahub-io/praxis-agentic-apis) is cloned into `docs/repos/praxis-agentic-apis/` (git-ignored, read-only). Snapshot reviewed: commit `bcd5801` (2026-11-13), chart `0.1.0`, no releases.
 
 ## What Praxis is
 

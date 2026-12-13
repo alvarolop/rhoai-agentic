@@ -1,6 +1,6 @@
 # agentic-starter-kits: what to reuse
 
-[red-hat-data-services/agentic-starter-kits](https://github.com/red-hat-data-services/agentic-starter-kits) is maintained by the RHOAI engineering team. It is cloned into `agentic-starter-kits/` (git-ignored) as a read-only reference: we take ideas and copy pieces, we never edit it in place. Snapshot reviewed: commit `14c85a9` (2026-12-01).
+[red-hat-data-services/agentic-starter-kits](https://github.com/red-hat-data-services/agentic-starter-kits) is maintained by the RHOAI engineering team. It is cloned into `docs/repos/agentic-starter-kits/` (git-ignored) as a read-only reference: we take ideas and copy pieces, we never edit it in place. Snapshot reviewed: commit `14c85a9` (2026-12-01).
 
 ## Layout in one paragraph
 

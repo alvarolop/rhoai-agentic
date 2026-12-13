@@ -102,3 +102,16 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 - Is OpenShell managed by an operator or the DataScienceCluster in 3.6, or only by Helm or the installer? The installer says the operator comes later.
 - Does the 3.6 dashboard's Agent Ops tab read sandboxes from our gateway, and does it need a specific namespace or label?
 - SPIRE (upstream Helm) or ZTWIM for SPIFFE on 3.6.
+
+## More from agent-ops (clone in `docs/repos/agent-ops`, commit `d142bae`, 2026-12-10)
+
+- **Provider profile examples to copy:** `examples/rhoai/openai-compatible.yaml` (our MaaS case) and `examples/claude-vertex/google-vertex-ai.yaml`. The Vertex one shows credential **refresh at the gateway** (`refresh.strategy: google_service_account_jwt`), so the sandbox never sees the service-account key. `examples/policies/deny-network.yaml` is the minimal deny-all base policy.
+- **`inference.local`:** agent code points the OpenAI SDK at `https://inference.local`. The OpenShell proxy routes it to the configured provider and adds the credential. That's the cleanest way for framework agents to reach MaaS (see `demos/mlflow-openshell-tracing`, which also sends traces to the RHOAI-managed MLflow through a reencrypt Route, passing `MLFLOW_TRACKING_URI` with `--env`).
+- **`scripts/setup-rhbk-realm.sh`** creates a test `openshell` realm (realm roles). PR #15's design, with client roles per gateway, is the one to follow for the banking realm.
+- **Open PRs to watch** (not merged on 2026-12-14):
+  - #15: Keycloak user authentication (manual OIDC setup and workspace membership).
+  - #18: **ZTWIM** demo (SPIFFE token grant and token exchange). This is the Red Hat-supported path for the SPIRE vs ZTWIM question.
+  - #19: **Red Compass**, a full demo with a fictional company, policies, the OpenShell dashboard and live MLflow tracing. A good model for our banking demo.
+  - #14 and #17: move to the OpenShell `0.1.2` Red Hat build. **Z-stream trap:** chart 0.1.x renamed `image.*` to `gateway.image.*` and puts `ghcr.io/nvidia` in front of any repository without a registry. Old values silently pull NVIDIA's gateway and an unpullable supervisor.
+- `scc-requirements.md` is about v0.0.85 and is stale.
+
