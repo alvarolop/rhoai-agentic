@@ -29,7 +29,17 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 - A sandbox is created with `openshell sandbox create --from <image> --provider <p> --policy <file>`, or with the Python SDK (`uv add openshell`), through the gateway's gRPC API. The gateway then creates the Agent Sandbox CR and the pods: one workload pod plus one supervisor pod.
 - So an agent is **not** a manifest we can `oc apply`. Declaring agents in Git needs something that calls the gateway, such as a Job or an Argo CD hook running the CLI with a gateway token. Writing `Sandbox` CRs directly would bypass the gateway, its policy and its audit.
 - Profiles and providers are also created through the API: `openshell profile import`, then `openshell provider create`.
-- Ready-made workload images exist for several harnesses: `quay.io/aipcc/base-images/agentic/{opencode,codex,goose,pi}` and `quay.io/opendatahub/odh-openshell-sandbox-openclaw`. Claude Code needs our own image, built with the native binary rather than the Node.js one, so that a policy can name a single binary.
+- **Use the AIPCC harness images instead of bring-your-own-container.** The OpenShell team says to start from the images they build for each harness; the generic sandbox image only has some default binaries. Shared by a colleague in September 2026, still published as of 2026-12-09 (rebuilt together, pin the tag):
+
+  | Harness | Image | Latest tag (2026-12-09) |
+  |---|---|---|
+  | Codex | `quay.io/aipcc/base-images/agentic/codex` | `0.172.0` |
+  | Goose | `quay.io/aipcc/base-images/agentic/goose` | `1.61.1` |
+  | OpenClaw | `quay.io/aipcc/base-images/agentic/openclaw` | `2026.12.1-beta.4` |
+  | OpenCode | `quay.io/aipcc/base-images/agentic/opencode` | `2.4.3` |
+  | Pi | `quay.io/aipcc/base-images/agentic/pi` | `1.7.0` |
+
+  There is no public Claude Code image (proprietary binary), so we build our own with the native binary rather than the Node.js one, so that a policy can name a single binary. The `Containerfile.openshell` files in agentic-starter-kits ([002](002-agentic-starter-kits.md)) are a fallback, not the default.
 
 ## Kata (OpenShift sandboxed containers)
 
