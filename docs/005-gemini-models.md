@@ -61,5 +61,5 @@ How we handle it, from simple to complete:
 3. **On the cluster:** the AI Gateway (MaaS + Praxis) gives every agent one endpoint. MaaS serves `chat/completions` for in-cluster models such as Gemma, and Praxis adds Responses on top. Gemini becomes one more backend, and swapping models never touches the agents.
 
 Open questions:
-- Whether MaaS 3.6 can register an external model such as Gemini as a backend.
+- MaaS registers external models with an `ExternalModel` CR (`maas.opendatahub.io/v1alpha1`), but on `main` the providers are only `openai`, `anthropic`, `azure-openai`, `vertex` and `bedrock-openai`. AI Studio Gemini would need `vertex`, or `openai` pointed at Google's endpoint (untested). Check what 3.6 ships.
 - Whether the Codex version in the AIPCC image still accepts `wire_api = "chat"`.
