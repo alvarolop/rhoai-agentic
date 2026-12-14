@@ -3,7 +3,7 @@
 Source: [opendatahub-io/architecture-context](https://github.com/opendatahub-io/architecture-context), the architecture corpus behind RHOAI planning, one folder per release. Snapshot `04d189c7` (2026-12-14), cloned in `docs/repos/architecture-context/` (2.1 GB). The component docs are **LLM-generated** (the 3.6 corpus is from 2026-10-08) from the release branches. Use them to know where to look, and confirm on the cluster. The `overlays/` folder holds hand-written corrections.
 
 **TL;DR:**
-- **A 3.7 GA corpus already exists** (added 2026-12-10). Check whether 3.7 has shipped before pinning anything to 3.6.
+- **We target 3.6** (GA the week of 2026-12-21). 3.7 is not expected before February 2027, so its column is only a watch list.
 - 3.6 is the release where the agentic pieces arrive: OpenShell, its dashboard, Praxis, the AI Gateway controller and the MCP lifecycle operator.
 - OpenShell is **Helm-only**: its operator was dropped.
 - The MCP API group is `mcp.x-k8s.io`.
@@ -23,7 +23,7 @@ Source: [opendatahub-io/architecture-context](https://github.com/opendatahub-io/
 
 ## What it settles
 
-- **OpenShell install: Helm, not an operator or DSC.** An operator was targeted as Technology Preview for 3.6, but RHOAIENG-94473 and RHOAIENG-94467 were closed "Won't Do" (overlays 0015 and 0034). The rhods-operator module list (`aigateway`, `mcplifecycleoperator`, `ogx`, …) has no OpenShell in 3.6 or 3.7. This answers the open question in [001](001-openshell-on-openshift.md).
+- **OpenShell install: Helm, not an operator or DSC, in both 3.6 and 3.7.** The 3.7 corpus still calls the operator "planned", installed through `deploy/rhoai/install.py` plus the Helm charts. An operator was targeted as Technology Preview for 3.6, but RHOAIENG-94473 and RHOAIENG-94467 were closed "Won't Do" (overlays 0015 and 0034). The rhods-operator module list (`aigateway`, `mcplifecycleoperator`, `ogx`, …) has no OpenShell in 3.6 or 3.7. This answers the open question in [001](001-openshell-on-openshift.md).
 - **The `MCPServer` API group is `mcp.x-k8s.io`.** 3.6 serves `v1alpha1` and `v1beta1` (storage), plus `MCPGatewayBinding` (`v1alpha1`). 3.7 moves to `v1` (storage); `v1alpha1` is still defined but no longer served. The OCP 5 docs' `mcp.openshift.io` doesn't appear anywhere ([003](003-mcp-on-openshift.md)).
 - **External models in the AI Gateway (3.6):**
   - `ExternalProvider` and `ExternalModel` (`inference.opendatahub.io/v1alpha1`) add weighted routing and a per-provider `apiFormat`.
@@ -42,4 +42,4 @@ Source: [opendatahub-io/architecture-context](https://github.com/opendatahub-io/
 
 - What changes inside OpenShell between 3.6 and 3.7 (chart version, Kata, auth).
 - How the OpenShell dashboard finds our gateway.
-- Whether 3.7 has actually shipped.
+- Why the operator was dropped: the Jira issues aren't public. Overlay 0015 only says that the CRD design was "under active discussion in the community".
