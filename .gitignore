@@ -6,3 +6,8 @@ docs/repos/
 
 # archify work folders (final diagrams live in docs/diagrams/)
 .archify/
+
+# Local secrets; .env.example is the committed template
+.env
+.env.*
+!.env.example
