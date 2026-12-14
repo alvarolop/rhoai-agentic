@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "OpenShell sandbox: create, call a model, get denied",
+    "output": "docs/diagrams/openshell-sandbox-create.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "platform-overview.html"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "openshell CLI"
+    },
+    {
+      "id": "gw",
+      "type": "security",
+      "label": "OpenShell gateway",
+      "sublabel": "policy \u00b7 providers"
+    },
+    {
+      "id": "op",
+      "type": "backend",
+      "label": "Agent Sandbox",
+      "sublabel": "operator"
+    },
+    {
+      "id": "agent",
+      "type": "frontend",
+      "label": "Agent pod",
+      "sublabel": "runc or Kata VM"
+    },
+    {
+      "id": "sup",
+      "type": "security",
+      "label": "Supervisor",
+      "sublabel": "egress proxy"
+    },
+    {
+      "id": "model",
+      "type": "cloud",
+      "label": "Model",
+      "sublabel": "MaaS / AI Gateway"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 300,
+      "label": "Create"
+    },
+    {
+      "from": 310,
+      "to": 460,
+      "label": "Inference via inference.local"
+    },
+    {
+      "from": 470,
+      "to": 570,
+      "label": "Egress outside the policy"
+    }
+  ],
+  "messages": [
+    {
+      "id": "create",
+      "from": "user",
+      "to": "gw",
+      "y": 175,
+      "label": "sandbox create --from img --policy p",
+      "variant": "emphasis",
+      "note": "policy and provider stored in the gateway"
+    },
+    {
+      "id": "cr",
+      "from": "gw",
+      "to": "op",
+      "y": 225,
+      "label": "Sandbox CR",
+      "variant": "default"
+    },
+    {
+      "id": "pod",
+      "from": "op",
+      "to": "agent",
+      "y": 255,
+      "label": "pod (runtimeClassName: kata if set)",
+      "variant": "default"
+    },
+    {
+      "id": "policy",
+      "from": "gw",
+      "to": "sup",
+      "y": 285,
+      "label": "supervisor pod + policy",
+      "variant": "security"
+    },
+    {
+      "id": "infer",
+      "from": "agent",
+      "to": "sup",
+      "y": 325,
+      "label": "POST inference.local/v1/chat/completions",
+      "variant": "emphasis",
+      "note": "the sandbox holds only a placeholder key"
+    },
+    {
+      "id": "fwd",
+      "from": "sup",
+      "to": "model",
+      "y": 385,
+      "label": "same request + real API key",
+      "variant": "security"
+    },
+    {
+      "id": "reply",
+      "from": "model",
+      "to": "sup",
+      "y": 415,
+      "label": "completion",
+      "variant": "return"
+    },
+    {
+      "id": "reply2",
+      "from": "sup",
+      "to": "agent",
+      "y": 445,
+      "label": "completion",
+      "variant": "return"
+    },
+    {
+      "id": "curl",
+      "from": "agent",
+      "to": "sup",
+      "y": 485,
+      "label": "curl https://github.com",
+      "variant": "default"
+    },
+    {
+      "id": "deny",
+      "from": "sup",
+      "to": "agent",
+      "y": 515,
+      "label": "denied",
+      "variant": "return",
+      "note": "OCSF DENIED event in openshell logs"
+    },
+    {
+      "id": "update",
+      "from": "user",
+      "to": "gw",
+      "y": 560,
+      "label": "policy update --binary curl (live)",
+      "variant": "default"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "gw",
+      "from": 175,
+      "to": 290,
+      "type": "security"
+    },
+    {
+      "participant": "sup",
+      "from": 320,
+      "to": 520,
+      "type": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "What the agent never sees",
+      "items": [
+        "The model API key",
+        "Any host or binary the policy does not allow"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Kata",
+      "items": [
+        "Only the agent pod runs in the VM; the supervisor stays outside",
+        "Set gateway-wide with server.defaultRuntimeClassName"
+      ]
+    }
+  ]
+}

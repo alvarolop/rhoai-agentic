@@ -9,6 +9,10 @@ Source: [opendatahub-io/architecture-context](https://github.com/opendatahub-io/
 - The MCP API group is `mcp.x-k8s.io`.
 - The AI Gateway already translates Anthropic Messages ⇄ Chat Completions, which takes care of the OGX question in [005](005-gemini-models.md).
 
+[![AI Gateway translating agent APIs](diagrams/ai-gateway.svg)](diagrams/ai-gateway.html)
+
+*Interactive version: open [`diagrams/ai-gateway.html`](diagrams/ai-gateway.html) locally (GitHub shows HTML as source).*
+
 ## Agentic components per release
 
 | Component | 3.5 | 3.6 | 3.7 |

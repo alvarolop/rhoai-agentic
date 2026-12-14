@@ -26,6 +26,11 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 
 ## How agents get created (affects the chart design)
 
+[![OpenShell sandbox create, inference and denied egress](diagrams/openshell-sandbox-create.svg)](diagrams/openshell-sandbox-create.html)
+
+*Interactive version: open [`diagrams/openshell-sandbox-create.html`](diagrams/openshell-sandbox-create.html) locally (GitHub shows HTML as source).*
+
+
 - A sandbox is created with `openshell sandbox create --from <image> --provider <p> --policy <file>`, or with the Python SDK (`uv add openshell`), through the gateway's gRPC API. The gateway then creates the Agent Sandbox CR and the pods: one workload pod plus one supervisor pod.
 - So an agent is **not** a manifest we can `oc apply`. Declaring agents in Git needs something that calls the gateway, such as a Job or an Argo CD hook running the CLI with a gateway token. Writing `Sandbox` CRs directly would bypass the gateway, its policy and its audit.
 - Profiles and providers are also created through the API: `openshell profile import`, then `openshell provider create`.
@@ -60,6 +65,11 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
   Caveats: the `agentic-ci` builds are for Red Hat's own CI, not a product. The baked `AGENTS.md` steers the agent, so override it. If neither fits, build our own with the native binary rather than the Node.js one, so that a policy can name a single binary. The `Containerfile.openshell` files in agentic-starter-kits ([002](002-agentic-starter-kits.md)) are a fallback, not the default.
 
 ## Kata (OpenShift sandboxed containers)
+
+[![OpenShell or not, Kata or not](diagrams/sandbox-options.svg)](diagrams/sandbox-options.html)
+
+*Interactive version: open [`diagrams/sandbox-options.html`](diagrams/sandbox-options.html) locally (GitHub shows HTML as source).*
+
 
 - It works today, validated on OCP 4.22.22, OSC 1.13.1 and Agent Sandbox 0.9.0 with the `kata` RuntimeClass, under `restricted-v2` with no added capabilities. See the guide `openshell-with-osc.md`.
 - Two steps:

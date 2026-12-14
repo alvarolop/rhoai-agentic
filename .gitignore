@@ -11,3 +11,5 @@ docs/repos/
 .env
 .env.*
 !.env.example
+# archify receipts next to the delivered diagrams
+docs/diagrams/*.json

@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Four ways to run an agent: OpenShell or not, Kata or not",
+    "output": "docs/diagrams/sandbox-options.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "platform-overview.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "cellW": 230,
+    "cellH": 120
+  },
+  "components": [
+    {
+      "id": "gitops",
+      "type": "external",
+      "label": "oc apply / Argo CD",
+      "sublabel": "Sandbox YAML",
+      "row": 0,
+      "col": 2,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "cli",
+      "type": "external",
+      "label": "openshell CLI / SDK",
+      "sublabel": "sandbox create",
+      "row": 0,
+      "col": 0,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "gw",
+      "type": "security",
+      "label": "OpenShell gateway",
+      "sublabel": "policy \u00b7 providers",
+      "explanation": "Stores policies and provider credentials, and creates a Sandbox resource for each sandbox. Kata is a gateway-wide setting (server.defaultRuntimeClassName).",
+      "row": 1,
+      "col": 0,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "op",
+      "type": "backend",
+      "label": "Agent Sandbox operator",
+      "sublabel": "Sandbox \u2192 pod",
+      "explanation": "Generic upstream controller (kubernetes-sigs/agent-sandbox). It knows nothing about policies or credentials.",
+      "row": 1,
+      "col": 2,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "osc",
+      "type": "backend",
+      "label": "Sandboxed containers",
+      "sublabel": "KataConfig \u2192 RuntimeClass",
+      "row": 3,
+      "col": 2,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "a",
+      "type": "frontend",
+      "label": "Agent A: plain",
+      "sublabel": "shared node kernel \u00b7 key in env",
+      "row": 2,
+      "col": 3,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "b",
+      "type": "frontend",
+      "label": "Agent B: plain + Kata",
+      "sublabel": "own kernel \u00b7 key in env",
+      "tag": "VM",
+      "row": 2,
+      "col": 2,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "c",
+      "type": "frontend",
+      "label": "Agent C: OpenShell",
+      "sublabel": "Landlock \u00b7 seccomp",
+      "row": 2,
+      "col": 0,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "d",
+      "type": "frontend",
+      "label": "Agent D: OpenShell + Kata",
+      "sublabel": "policy inside a VM",
+      "tag": "VM",
+      "row": 2,
+      "col": 1,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "sup",
+      "type": "security",
+      "label": "OpenShell supervisor",
+      "sublabel": "egress proxy \u00b7 key injection",
+      "row": 3,
+      "col": 0,
+      "size": [
+        196,
+        64
+      ]
+    },
+    {
+      "id": "model",
+      "type": "cloud",
+      "label": "Model endpoint",
+      "sublabel": "MaaS / AI Gateway",
+      "row": 4,
+      "col": 0,
+      "size": [
+        196,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "OpenShift cluster",
+      "wraps": [
+        "gw",
+        "op",
+        "osc",
+        "a",
+        "b",
+        "c",
+        "d",
+        "sup"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "gitops-op",
+      "from": "gitops",
+      "to": "op",
+      "label": "Sandbox CR"
+    },
+    {
+      "id": "cli-gw",
+      "from": "cli",
+      "to": "gw",
+      "label": "gRPC",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gw-op",
+      "from": "gw",
+      "to": "op",
+      "label": "Sandbox CR",
+      "variant": "emphasis"
+    },
+    {
+      "id": "op-a",
+      "from": "op",
+      "to": "a",
+      "label": "pod"
+    },
+    {
+      "id": "op-b",
+      "from": "op",
+      "to": "b",
+      "label": "pod"
+    },
+    {
+      "id": "op-c",
+      "from": "op",
+      "to": "c",
+      "label": "pod"
+    },
+    {
+      "id": "op-d",
+      "from": "op",
+      "to": "d",
+      "label": "pod"
+    },
+    {
+      "id": "osc-b",
+      "from": "osc",
+      "to": "b",
+      "label": "kata",
+      "variant": "dashed"
+    },
+    {
+      "id": "osc-d",
+      "from": "osc",
+      "to": "d",
+      "label": "kata",
+      "variant": "dashed"
+    },
+    {
+      "id": "c-sup",
+      "from": "c",
+      "to": "sup",
+      "label": "all egress",
+      "variant": "security"
+    },
+    {
+      "id": "d-sup",
+      "from": "d",
+      "to": "sup",
+      "label": "all egress",
+      "variant": "security"
+    },
+    {
+      "id": "sup-model",
+      "from": "sup",
+      "to": "model",
+      "label": "+ real key",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "Plain Agent Sandbox (A, B)",
+      "items": [
+        "GitOps-friendly YAML, warm pools",
+        "Model key mounted from a Secret: the agent can read it",
+        "Egress only via NetworkPolicy, same for every process"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "OpenShell (C, D)",
+      "items": [
+        "Key injected by the supervisor, never in the sandbox",
+        "Egress per host, method and binary; OCSF audit",
+        "Created via API/CLI, not manifests"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Kata (B, D)",
+      "items": [
+        "Pod runs in a lightweight VM with its own kernel",
+        "Applies to any pod; OpenShell sets it gateway-wide"
+      ]
+    }
+  ]
+}

@@ -41,6 +41,17 @@ Not worth it:
 
 ## One model API, many agent APIs
 
+[![AI Gateway translating agent APIs](diagrams/ai-gateway.svg)](diagrams/ai-gateway.html)
+
+*Interactive version: open [`diagrams/ai-gateway.html`](diagrams/ai-gateway.html) locally (GitHub shows HTML as source).*
+
+If the gateway falls short, OGX is the local fallback (out of scope for now):
+
+[![OGX as an API bridge](diagrams/ogx-api-bridge.svg)](diagrams/ogx-api-bridge.html)
+
+*Interactive version: open [`diagrams/ogx-api-bridge.html`](diagrams/ogx-api-bridge.html) locally (GitHub shows HTML as source).*
+
+
 Each agent expects a particular wire API. The only thing Gemini serves is OpenAI `chat/completions`.
 
 | Agent | Expects | With Gemini |

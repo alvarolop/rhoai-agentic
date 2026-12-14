@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RHOAI 3.6 agentic platform: what this repo deploys",
+    "output": "docs/diagrams/platform-overview.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "dev",
+      "type": "external",
+      "label": "Developer / demo user",
+      "sublabel": "openshell CLI \u00b7 console"
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak",
+      "sublabel": "OIDC \u00b7 from rhoai-gitops"
+    },
+    {
+      "id": "openshell",
+      "type": "security",
+      "label": "OpenShell gateway",
+      "sublabel": "policy \u00b7 providers \u00b7 audit",
+      "tag": "Helm 0.1.3",
+      "href": "sandbox-options.html"
+    },
+    {
+      "id": "sandboxes",
+      "type": "backend",
+      "label": "Agent sandboxes",
+      "sublabel": "Agent Sandbox operator \u00b7 Kata",
+      "href": "openshell-sandbox-create.html"
+    },
+    {
+      "id": "aigw",
+      "type": "cloud",
+      "label": "AI Gateway",
+      "sublabel": "MaaS + Praxis",
+      "href": "ai-gateway.html"
+    },
+    {
+      "id": "models",
+      "type": "backend",
+      "label": "Models",
+      "sublabel": "vLLM in cluster \u00b7 external"
+    },
+    {
+      "id": "mcpgw",
+      "type": "cloud",
+      "label": "MCP Gateway",
+      "sublabel": "Connectivity Link",
+      "href": "mcp-gateway.html"
+    },
+    {
+      "id": "mcpservers",
+      "type": "backend",
+      "label": "MCP servers",
+      "sublabel": "OpenShift MCP \u00b7 our own"
+    },
+    {
+      "id": "mlflow",
+      "type": "database",
+      "label": "MLflow",
+      "sublabel": "agent traces"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "OpenShift 4.22 + RHOAI 3.6",
+      "wraps": [
+        "keycloak",
+        "openshell",
+        "sandboxes",
+        "aigw",
+        "models",
+        "mcpgw",
+        "mcpservers",
+        "mlflow"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "dev-gw",
+      "from": "dev",
+      "to": "openshell",
+      "label": "create sandbox",
+      "variant": "emphasis"
+    },
+    {
+      "id": "kc-gw",
+      "from": "keycloak",
+      "to": "openshell",
+      "label": "OIDC login",
+      "variant": "security"
+    },
+    {
+      "id": "gw-sb",
+      "from": "openshell",
+      "to": "sandboxes",
+      "label": "Sandbox CR"
+    },
+    {
+      "id": "sb-aigw",
+      "from": "sandboxes",
+      "to": "aigw",
+      "label": "inference.local",
+      "variant": "emphasis"
+    },
+    {
+      "id": "aigw-models",
+      "from": "aigw",
+      "to": "models",
+      "label": "route"
+    },
+    {
+      "id": "sb-mcp",
+      "from": "sandboxes",
+      "to": "mcpgw",
+      "label": "MCP tools"
+    },
+    {
+      "id": "mcp-servers",
+      "from": "mcpgw",
+      "to": "mcpservers",
+      "label": "per-tool auth"
+    },
+    {
+      "id": "sb-mlflow",
+      "from": "sandboxes",
+      "to": "mlflow",
+      "label": "traces",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Isolation",
+      "items": [
+        "OpenShell governs what the agent may touch",
+        "Agent Sandbox turns requests into pods",
+        "Kata adds a VM boundary (optional)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Gateways",
+      "items": [
+        "AI Gateway: one model endpoint, API translation, guardrails",
+        "MCP Gateway: one tool endpoint, Keycloak auth per tool"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Click a box",
+      "items": [
+        "Boxes with a corner mark open the detailed diagram"
+      ]
+    }
+  ]
+}

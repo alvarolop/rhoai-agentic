@@ -8,6 +8,10 @@ Notes from the "MCP server for Red Hat OpenShift" chapter of the OpenShift docs,
 - **What changes between 4.22 and 5.0 is the install path.** In 4.22 the server is a Helm chart (`openshift-helm-charts/redhat-openshift-mcp-server`). In 5.0 it is a `MCPServer` CR deployed from the RHOAI MCP Catalog and reconciled by the MCP Lifecycle Operator. 5.0 also adds OIDC auth, token exchange, a metrics endpoint and more toolsets.
 - **Registering our own MCP server is the gateway, not the Catalog.** Any server behind an `HTTPRoute` gets into the MCP Gateway with a `MCPServerRegistration`. That answers the "can a company add its own server" question.
 
+[![MCP gateway with registered servers](diagrams/mcp-gateway.svg)](diagrams/mcp-gateway.html)
+
+*Interactive version: open [`diagrams/mcp-gateway.html`](diagrams/mcp-gateway.html) locally (GitHub shows HTML as source).*
+
 ## Pieces and CRDs
 
 | Piece | Owner | CRDs |

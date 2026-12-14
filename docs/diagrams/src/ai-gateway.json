@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI Gateway in RHOAI 3.6: one endpoint, many agent APIs",
+    "output": "docs/diagrams/ai-gateway.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "platform-overview.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "claude",
+      "type": "frontend",
+      "label": "Claude Code",
+      "sublabel": "Anthropic Messages"
+    },
+    {
+      "id": "codex",
+      "type": "frontend",
+      "label": "Codex",
+      "sublabel": "Chat (wire_api=chat)"
+    },
+    {
+      "id": "fw",
+      "type": "frontend",
+      "label": "Framework agents",
+      "sublabel": "OpenAI Chat"
+    },
+    {
+      "id": "envoy",
+      "type": "security",
+      "label": "MaaS gateway",
+      "sublabel": "Envoy \u00b7 Authorino",
+      "explanation": "maas-default-gateway with a Kuadrant AuthPolicy: MaaS API keys (sk-oai-*), external OIDC JWTs (azp must equal clientId), then OpenShift TokenReview."
+    },
+    {
+      "id": "praxis",
+      "type": "backend",
+      "label": "Praxis ExtProc",
+      "sublabel": "classify \u00b7 translate \u00b7 route",
+      "explanation": "praxis-extproc FIPS build. Translates Anthropic Messages to Chat Completions in 3.6. Responses persistence (responses-store) is not in the product build."
+    },
+    {
+      "id": "nemo",
+      "type": "security",
+      "label": "NeMo Guardrails",
+      "sublabel": "AIGuardrail CR"
+    },
+    {
+      "id": "vllm",
+      "type": "backend",
+      "label": "In-cluster models",
+      "sublabel": "vLLM \u00b7 LLMInferenceService"
+    },
+    {
+      "id": "ext",
+      "type": "cloud",
+      "label": "External providers",
+      "sublabel": "Vertex \u00b7 Azure \u00b7 Anthropic \u00b7 OpenAI",
+      "explanation": "ExternalProvider and ExternalModel (inference.opendatahub.io/v1alpha1) with weighted routing and a per-provider apiFormat."
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "AI Gateway (MaaS + Praxis)",
+      "wraps": [
+        "envoy",
+        "praxis",
+        "nemo"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "claude-gw",
+      "from": "claude",
+      "to": "envoy",
+      "label": "/v1/messages"
+    },
+    {
+      "id": "codex-gw",
+      "from": "codex",
+      "to": "envoy",
+      "label": "/v1/chat/completions"
+    },
+    {
+      "id": "fw-gw",
+      "from": "fw",
+      "to": "envoy",
+      "label": "/v1/chat/completions"
+    },
+    {
+      "id": "gw-praxis",
+      "from": "envoy",
+      "to": "praxis",
+      "label": "ext_proc",
+      "variant": "emphasis"
+    },
+    {
+      "id": "praxis-nemo",
+      "from": "praxis",
+      "to": "nemo",
+      "label": "input/output checks",
+      "variant": "security"
+    },
+    {
+      "id": "praxis-vllm",
+      "from": "praxis",
+      "to": "vllm",
+      "label": "Chat"
+    },
+    {
+      "id": "praxis-ext",
+      "from": "praxis",
+      "to": "ext",
+      "label": "provider format + key",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "3.6",
+      "items": [
+        "Anthropic Messages \u21c4 Chat Completions",
+        "External models and AIGuardrail are new",
+        "Stateful Responses only in the experimental image"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "3.7 (not before Feb 2027)",
+      "items": [
+        "Responses \u2192 Chat",
+        "Chat \u2192 Azure, Bedrock and Vertex Gemini"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MCP on RHOAI 3.6: one gateway, registered servers",
+    "output": "docs/diagrams/mcp-gateway.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "platform-overview.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "agent",
+      "type": "frontend",
+      "label": "Agent in sandbox",
+      "sublabel": "MCP client"
+    },
+    {
+      "id": "keycloak",
+      "type": "security",
+      "label": "Keycloak",
+      "sublabel": "JWT \u00b7 client roles"
+    },
+    {
+      "id": "gw",
+      "type": "security",
+      "label": "MCP Gateway",
+      "sublabel": "Envoy \u00b7 AuthPolicy",
+      "explanation": "Red Hat Connectivity Link (Kuadrant). MCPGatewayExtension plus an AuthPolicy validating Keycloak JWTs; per-tool authorization uses resource_access[\"<ns>/<server>\"].roles."
+    },
+    {
+      "id": "reg",
+      "type": "backend",
+      "label": "MCPServerRegistration",
+      "sublabel": "mcp.kuadrant.io \u00b7 prefix",
+      "explanation": "Points at an HTTPRoute; this is how any server, including our own, joins the gateway."
+    },
+    {
+      "id": "lco",
+      "type": "backend",
+      "label": "MCP lifecycle operator",
+      "sublabel": "MCPServer \u00b7 mcp.x-k8s.io"
+    },
+    {
+      "id": "ocpmcp",
+      "type": "backend",
+      "label": "OpenShift MCP server",
+      "sublabel": "SA bound to view"
+    },
+    {
+      "id": "own",
+      "type": "backend",
+      "label": "Our MCP server",
+      "sublabel": "banking demo tools"
+    },
+    {
+      "id": "api",
+      "type": "cloud",
+      "label": "Kubernetes API",
+      "sublabel": "read tools"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "OpenShift cluster",
+      "wraps": [
+        "keycloak",
+        "gw",
+        "reg",
+        "lco",
+        "ocpmcp",
+        "own",
+        "api"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "a-gw",
+      "from": "agent",
+      "to": "gw",
+      "label": "MCP + Bearer JWT",
+      "variant": "emphasis"
+    },
+    {
+      "id": "kc-gw",
+      "from": "keycloak",
+      "to": "gw",
+      "label": "JWKS",
+      "variant": "security"
+    },
+    {
+      "id": "gw-reg",
+      "from": "gw",
+      "to": "reg",
+      "label": "route by prefix"
+    },
+    {
+      "id": "reg-ocp",
+      "from": "reg",
+      "to": "ocpmcp",
+      "label": "HTTPRoute"
+    },
+    {
+      "id": "reg-own",
+      "from": "reg",
+      "to": "own",
+      "label": "HTTPRoute"
+    },
+    {
+      "id": "lco-ocp",
+      "from": "lco",
+      "to": "ocpmcp",
+      "label": "reconciles",
+      "variant": "dashed"
+    },
+    {
+      "id": "ocp-api",
+      "from": "ocpmcp",
+      "to": "api",
+      "label": "SA token",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Registration",
+      "items": [
+        "HTTPRoute + MCPServerRegistration per server",
+        "Tools are exposed with the registration prefix"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Auth",
+      "items": [
+        "Gateway validates the Keycloak JWT",
+        "Per-tool roles from the token's resource_access",
+        "Server \u2192 cluster: its own SA, or token exchange"
+      ]
+    }
+  ]
+}

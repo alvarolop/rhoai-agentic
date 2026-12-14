@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "OGX as an API bridge (option, not in scope)",
+    "output": "docs/diagrams/ogx-api-bridge.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "platform-overview.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "claude",
+      "type": "frontend",
+      "label": "Claude Code",
+      "sublabel": "ANTHROPIC_BASE_URL"
+    },
+    {
+      "id": "codex",
+      "type": "frontend",
+      "label": "Codex",
+      "sublabel": "Responses API"
+    },
+    {
+      "id": "sdk",
+      "type": "frontend",
+      "label": "OpenAI SDK agents",
+      "sublabel": "Chat Completions"
+    },
+    {
+      "id": "ogx",
+      "type": "backend",
+      "label": "OGX server",
+      "sublabel": "ogx go \u00b7 :8321",
+      "explanation": "Formerly Llama Stack. Serves /v1/messages, /v1/responses and /v1/chat/completions. Translates Anthropic Messages to OpenAI Chat unless the provider speaks Messages natively (Anthropic, vLLM, Ollama)."
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Gemini",
+      "sublabel": "AI Studio key"
+    },
+    {
+      "id": "azure",
+      "type": "cloud",
+      "label": "Azure OpenAI",
+      "sublabel": "Foundry"
+    },
+    {
+      "id": "maas",
+      "type": "backend",
+      "label": "MaaS / vLLM",
+      "sublabel": "in cluster"
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-ogx",
+      "from": "claude",
+      "to": "ogx",
+      "label": "/v1/messages"
+    },
+    {
+      "id": "x-ogx",
+      "from": "codex",
+      "to": "ogx",
+      "label": "/v1/responses"
+    },
+    {
+      "id": "s-ogx",
+      "from": "sdk",
+      "to": "ogx",
+      "label": "/v1/chat/completions"
+    },
+    {
+      "id": "ogx-g",
+      "from": "ogx",
+      "to": "gemini",
+      "label": "translated Chat",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ogx-a",
+      "from": "ogx",
+      "to": "azure",
+      "label": "Chat / Responses"
+    },
+    {
+      "id": "ogx-m",
+      "from": "ogx",
+      "to": "maas",
+      "label": "Messages passthrough"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Why it is only an option",
+      "items": [
+        "The 3.6 AI Gateway already translates Messages \u21c4 Chat",
+        "Useful on a laptop, without a cluster",
+        "Leave out vector stores, files and RAG"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Caveat",
+      "items": [
+        "Claude Code on a non-Claude model works but performs poorly"
+      ]
+    }
+  ]
+}
