@@ -18,6 +18,12 @@ Demos and GitOps configuration for the agentic features of RHOAI 3.6 (OpenShell,
 
 Upstream Helm chart snapshots are a different thing: they live in `docs/helm-chart-backup/` and **are** committed.
 
+## How we work here
+
+- **Ponytail (full) is the default** for code and docs: the smallest change that fully solves the task. No code, chart, template or option that the demos do not use; no notes that restate upstream docs or say nothing new. Keep a fact only if it changes a decision or saves a trap.
+- **Diagrams are made with the archify skill**, never hand-drawn Mermaid or ASCII. Final diagrams go to `docs/diagrams/<slug>.html` and are linked from the `docs/NNN-*.md` note that uses them; archify's `.archify/` work folders are git-ignored.
+- `[archify explainer: on-demand]`: no explainer pages unless asked.
+
 ## Rules
 
 - Never commit PDFs (`*.pdf` is ignored). The RHOAI agentic deck is confidential.

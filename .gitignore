@@ -3,3 +3,6 @@
 
 # Upstream reference clones, read-only, never vendored (see CLAUDE.md)
 docs/repos/
+
+# archify work folders (final diagrams live in docs/diagrams/)
+.archify/
