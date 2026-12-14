@@ -99,7 +99,7 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 
 ## Open questions
 
-- Is OpenShell managed by an operator or the DataScienceCluster in 3.6, or only by Helm or the installer? The installer says the operator comes later.
+- ~~Operator or DSC in 3.6?~~ Helm only: the operator was dropped ([007](007-rhoai-3.5-to-3.7.md)).
 - Does the 3.6 dashboard's Agent Ops tab read sandboxes from our gateway, and does it need a specific namespace or label?
 - SPIRE (upstream Helm) or ZTWIM for SPIFFE on 3.6.
 

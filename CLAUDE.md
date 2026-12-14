@@ -16,6 +16,7 @@ Demos and GitOps configuration for the agentic features of RHOAI 3.6 (OpenShell,
 | [red-hat-data-services/agentic-starter-kits](https://github.com/red-hat-data-services/agentic-starter-kits) | [002](docs/002-agentic-starter-kits.md) |
 | [opendatahub-io/praxis-agentic-apis](https://github.com/opendatahub-io/praxis-agentic-apis) | [004](docs/004-praxis-agentic-apis.md) |
 | [davidseve/agentops-showcase](https://github.com/davidseve/agentops-showcase) | [006](docs/006-agentops-showcase.md) |
+| [opendatahub-io/architecture-context](https://github.com/opendatahub-io/architecture-context) | [007](docs/007-rhoai-3.5-to-3.7.md) |
 
 Upstream Helm chart snapshots are a different thing: they live in `docs/helm-chart-backup/` and **are** committed.
 

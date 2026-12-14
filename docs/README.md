@@ -10,3 +10,4 @@ Short, opinionated notes on the agentic features of RHOAI 3.6, one topic per fil
 | 004 | [Praxis agentic APIs: what is worth it](004-praxis-agentic-apis.md) |
 | 005 | [Gemini models for the demos](005-gemini-models.md) |
 | 006 | [agentops-showcase: what is worth it](006-agentops-showcase.md) |
+| 007 | [RHOAI 3.5 → 3.6 → 3.7 for the agentic stack](007-rhoai-3.5-to-3.7.md) |
