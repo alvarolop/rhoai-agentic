@@ -42,6 +42,15 @@ Source: [opendatahub-io/architecture-context](https://github.com/opendatahub-io/
   - It checks three things in order: `sk-oai-*` API keys, external OIDC JWTs, then OpenShift `TokenReview`.
   - The token's `azp` must equal the configured `clientId`. This matters for the Keycloak realm.
 
+## Direction from the ADRs
+
+[opendatahub-io/architecture-decision-records](https://github.com/opendatahub-io/architecture-decision-records), snapshot `0dd0fb7` (2026-12-10), cloned in `docs/repos/architecture-decision-records/`. **No ADR covers OpenShell, Kata, Agent Sandbox or the MCP Gateway.** What touches us is direction, not tied to a release:
+
+- **ML-0001 (Approved, 2026-09):** MLflow becomes the single registry for every AI asset: models, **MCP servers**, skills, **agents**, prompts and guardrails, following upstream MLflow's MCP Registry RFC. The MCP registry we planned around will live in MLflow.
+- **ODH-ADR-0008 (Draft):** separates catalogs (AI Hub: discovery and curation) from registries (MLflow: what is approved). It replaces today's Model Catalog, MCP Catalog and AI Hub overlap.
+- **AI Gateway Tokenomics (Approved, 2026-12):** a Metering Service decides budgets; Praxis only asks for an admission state per identity. Rate limits stay in `MaaSSubscription`.
+- **MS-0008 (Approved):** the MaaS consumer portal sits behind the Gateway with OIDC through `kube-auth-proxy`, with a path to native Praxis OIDC later.
+
 ## Not checked
 
 - What changes inside OpenShell between 3.6 and 3.7 (chart version, Kata, auth).

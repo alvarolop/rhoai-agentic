@@ -34,6 +34,7 @@ The links we keep coming back to, by tier. Tier 1: open it most weeks. Tier 2: o
 | [Red Hat build of Agent Sandbox (OSC 1.13)](https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.13/html/deploying_red_hat_build_of_agent_sandbox/) | Product docs for the Agent Sandbox operator |
 | [OpenShift 5.0 MCP server intro](https://docs.redhat.com/en/documentation/red_hat_openshift/5.0/integrate-ai_app_mcp_server_intro) | Where the OCP 5 MCP watch list came from |
 | [ogx-ai/ogx](https://github.com/ogx-ai/ogx) | Formerly Llama Stack. API translation (OpenAI, Responses, Anthropic Messages). Out of scope unless the AI Gateway falls short |
+| 📁 [opendatahub-io/architecture-decision-records](https://github.com/opendatahub-io/architecture-decision-records) | Approved and draft ADRs: MLflow as the registry for MCP servers and agents, AI Gateway tokenomics. Nothing on OpenShell. [007](007-rhoai-3.5-to-3.7.md#direction-from-the-adrs) |
 | [fullsend-ai/architecture-context-agent](https://github.com/fullsend-ai/architecture-context-agent) | The pipeline that generates architecture-context |
 | [Azure OpenAI v1 API](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/api-version-lifecycle), [Claude in Foundry](https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/how-to/use-foundry-models-claude) | Azure's chat, Responses and Anthropic Messages endpoints, if we use Azure |
 | `gitlab.com/redhat/rhel-ai/core/base-images/agentic` | Source of the AIPCC harness images (Red Hat internal) |
