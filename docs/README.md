@@ -4,6 +4,7 @@ Short, opinionated notes on the agentic features of RHOAI 3.6, one topic per fil
 
 | # | Topic |
 |---|---|
+| 000 | [Useful links, by tier](000-links.md) |
 | 001 | [OpenShell on OpenShift: what to know before implementing](001-openshell-on-openshift.md) |
 | 002 | [agentic-starter-kits: what to reuse](002-agentic-starter-kits.md) |
 | 003 | [MCP on OpenShift: server, gateway, registration](003-mcp-on-openshift.md) |

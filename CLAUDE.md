@@ -24,6 +24,7 @@ Upstream Helm chart snapshots are a different thing: they live in `docs/helm-cha
 
 - **Ponytail (full) is the default** for code and docs: the smallest change that fully solves the task. No code, chart, template or option that the demos do not use; no notes that restate upstream docs or say nothing new. Keep a fact only if it changes a decision or saves a trap.
 - **Diagrams are made with the archify skill**, never hand-drawn Mermaid or ASCII. Commit both `docs/diagrams/<slug>.html` (interactive, open locally) and `docs/diagrams/<slug>.svg` (exported with archify's `export-svg.mjs`, theme `auto`), because GitHub shows HTML as source. Notes embed the SVG and link the HTML; archify's `.archify/` work folders are git-ignored.
+- **`docs/000-links.md` is the curated link list, in three tiers.** When a new link proves useful, or one gets used a lot more or less, add it or move it there.
 - `[archify explainer: on-demand]`: no explainer pages unless asked.
 
 ## Rules
