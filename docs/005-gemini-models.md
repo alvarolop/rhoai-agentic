@@ -72,5 +72,13 @@ How we handle it, from simple to complete:
 3. **On the cluster:** the AI Gateway (MaaS + Praxis) gives every agent one endpoint. MaaS serves `chat/completions` for in-cluster models such as Gemma, and Praxis adds Responses on top. Gemini becomes one more backend, and swapping models never touches the agents.
 
 Open questions:
-- MaaS registers external models with an `ExternalModel` CR (`maas.opendatahub.io/v1alpha1`), but on `main` the providers are only `openai`, `anthropic`, `azure-openai`, `vertex` and `bedrock-openai`. AI Studio Gemini would need `vertex`, or `openai` pointed at Google's endpoint (untested). Check what 3.6 ships.
+- Whether the MaaS `ExternalModel` takes a path in 3.6 (then `agent-models/templates/ipp/` goes away, see below).
 - Whether the Codex version in the AIPCC image still accepts `wire_api = "chat"`.
+
+## Deploy (step 3, on RHOAI 3.5.6)
+
+`agent-models/` (Argo CD app `agent-models`, toggle `INSTALL_AGENT_MODELS` in `auto-install.sh`, key from `.env`) registers each AI Studio model as a MaaS external model in `models-as-a-service`, with its own `agents` subscription and auth policy. Clients call `https://maas.<domain>/models-as-a-service/<name>/v1/chat/completions` with a MaaS key and `"model": "<name>"`. Test: `testing/01-models/test-models.sh` (chat + tool call).
+
+Traps (MaaS `rhoai-3.5`, IPP `rhoai-3.5` branches):
+- External models only work in the **default tenant** (`models-as-a-service`), not in `maas-keycloak`.
+- The MaaS `ExternalModel` has no path: the IPP migrates it to an `inference.opendatahub.io` pair with `/v1/chat/completions`, which AI Studio does not serve. The chart creates that pair itself, with the same names and `/v1beta/openai/chat/completions`, one sync wave earlier; the migration skips pairs it does not own.

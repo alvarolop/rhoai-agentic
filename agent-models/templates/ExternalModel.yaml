@@ -1,0 +1,15 @@
+{{- range .Values.models }}
+---
+# MaaS view of the model: creates the HTTPRoute /<namespace>/<name> on maas-default-gateway
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: ExternalModel
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Values.namespace }}
+spec:
+  provider: openai
+  endpoint: {{ $.Values.gemini.endpoint }}
+  targetModel: {{ .targetModel }}
+  credentialRef:
+    name: gemini-api-key
+{{- end }}

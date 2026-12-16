@@ -1,0 +1,16 @@
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: agents
+  namespace: {{ .Values.namespace }}
+spec:
+  modelRefs:
+  {{- range .Values.models }}
+    - name: {{ .name }}
+      namespace: {{ $.Values.namespace }}
+  {{- end }}
+  subjects:
+    groups:
+    {{- range .Values.access.groups }}
+      - name: {{ . | quote }}
+    {{- end }}

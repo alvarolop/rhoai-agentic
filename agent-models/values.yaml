@@ -1,0 +1,24 @@
+# Namespace of the default MaaS tenant: in RHOAI 3.5 external models only work there. It already exists (rhoai-gitops).
+namespace: models-as-a-service
+
+gemini:
+  # Google AI Studio key (docs/005-gemini-models.md). Filled by auto-install.sh from .env.
+  apiKey: ""
+  # OpenAI-compatible endpoint of AI Studio: host and path
+  endpoint: generativelanguage.googleapis.com
+  path: /v1beta/openai/chat/completions
+
+# One external model per entry. name: what clients send in "model" (and the MaaS URL /<namespace>/<name>/v1/...);
+# targetModel: the AI Studio model id. Model choice: docs/005-gemini-models.md
+models:
+  - name: gemini-flash-lite    # everyday: 15 RPM, 500 requests/day
+    targetModel: gemini-3.5-flash-lite
+  - name: gemini-hydrogen      # demo runs only: 20 requests/day
+    targetModel: gemini-4-hydrogen
+
+# MaaSAuthPolicy + MaaSSubscription named "agents" with every model above
+access:
+  groups:
+    - system:authenticated
+  tokenLimit: 250000
+  window: 1m

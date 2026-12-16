@@ -1,0 +1,19 @@
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: agents
+  namespace: {{ .Values.namespace }}
+spec:
+  owner:
+    groups:
+    {{- range .Values.access.groups }}
+      - name: {{ . | quote }}
+    {{- end }}
+  modelRefs:
+  {{- range .Values.models }}
+    - name: {{ .name }}
+      namespace: {{ $.Values.namespace }}
+      tokenRateLimits:
+        - limit: {{ $.Values.access.tokenLimit }}
+          window: {{ $.Values.access.window | quote }}
+  {{- end }}

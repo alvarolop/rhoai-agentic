@@ -1,0 +1,18 @@
+{{- /* Same name as the MaaS ExternalModel on purpose: see ExternalProvider.yaml */ -}}
+{{- range .Values.models }}
+---
+apiVersion: inference.opendatahub.io/v1alpha1
+kind: ExternalModel
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # before the MaaS ExternalModel (see ipp/ExternalProvider.yaml)
+spec:
+  externalProviderRefs:
+    - ref:
+        name: {{ .name }}
+      apiFormat: openai-chat
+      path: {{ $.Values.gemini.path }}
+      targetModel: {{ .targetModel }}
+{{- end }}

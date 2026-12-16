@@ -21,6 +21,13 @@ Demos and GitOps configuration for the agentic features of RHOAI 3.6 (OpenShell,
 
 Upstream Helm chart snapshots are a different thing: they live in `docs/helm-chart-backup/` and **are** committed.
 
+## Layout (same pattern as rhoai-nim / rhoai-serving)
+
+- `auto-install.sh`: one `INSTALL_<FEATURE>` toggle per feature; applies `application-<feature>.yaml` with `envsubst` (secrets from `.env`) and waits for the Argo CD app.
+- `<feature-chart>/`: Helm chart per feature, templates named `<Kind>-<name>.yaml`; variants as `values-<x>.yaml`.
+- `testing/NN-<feature>/`: one test script per feature.
+- Operators (Agent Sandbox, sandboxed containers) live in rhoai-gitops `rhoai-dependencies`, not here.
+
 ## How we work here
 
 - **Ponytail (full) is the default** for code and docs: the smallest change that fully solves the task. No code, chart, template or option that the demos do not use; no notes that restate upstream docs or say nothing new. Keep a fact only if it changes a decision or saves a trap.

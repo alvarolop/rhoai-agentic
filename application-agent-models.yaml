@@ -1,0 +1,26 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  labels:
+    app: agent-models
+  name: agent-models
+  namespace: openshift-gitops
+spec:
+  destination:
+    server: 'https://kubernetes.default.svc'
+  project: default
+  source:
+    repoURL: https://github.com/alvarolop/rhoai-agents.git
+    targetRevision: main
+    path: agent-models
+    helm:
+      values: |
+        # Dev-only: the key travels in the Application. Do not use this for production.
+        gemini:
+          apiKey: "$GEMINI_API_KEY"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions: []

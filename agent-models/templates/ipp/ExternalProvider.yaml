@@ -1,0 +1,24 @@
+{{- /*
+The IPP migrates each MaaS ExternalModel into an inference.opendatahub.io ExternalProvider + ExternalModel with the default
+OpenAI path /v1/chat/completions, which AI Studio does not serve. When a pair with the same name already exists and is not
+labelled as migrated, the migration skips it, so these two files win and carry the AI Studio path.
+shortcut: relies on that skip (ai-gateway-payload-processing rhoai-3.5, legacymigration/reconciler.go); drop this folder once
+the MaaS ExternalModel takes a path.
+*/ -}}
+{{- range .Values.models }}
+---
+apiVersion: inference.opendatahub.io/v1alpha1
+kind: ExternalProvider
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # before the MaaS ExternalModel (see ipp/ExternalProvider.yaml)
+spec:
+  provider: openai
+  endpoint: {{ $.Values.gemini.endpoint }}
+  auth:
+    type: apikey
+    secretRef:
+      name: gemini-api-key
+{{- end }}

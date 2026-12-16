@@ -1,0 +1,12 @@
+{{- range .Values.models }}
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Values.namespace }}
+spec:
+  modelRef:
+    kind: ExternalModel
+    name: {{ .name }}
+{{- end }}
