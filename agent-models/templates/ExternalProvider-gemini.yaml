@@ -1,0 +1,12 @@
+apiVersion: inference.opendatahub.io/v1alpha1
+kind: ExternalProvider
+metadata:
+  name: gemini
+  namespace: {{ .Values.namespace }}
+spec:
+  provider: openai
+  endpoint: {{ .Values.gemini.endpoint }}
+  auth:
+    type: apikey
+    secretRef:
+      name: gemini-api-key
