@@ -11,7 +11,7 @@ spec:
     server: 'https://kubernetes.default.svc'
   project: default
   source:
-    repoURL: https://github.com/alvarolop/rhoai-agents.git
+    repoURL: https://github.com/alvarolop/rhoai-agentic.git
     targetRevision: main
     path: agent-models
     helm:

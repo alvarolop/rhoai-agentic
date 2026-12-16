@@ -1,4 +1,4 @@
-# rhoai-agents
+# rhoai-agentic
 
 Demos and GitOps configuration for the agentic features of RHOAI 3.6 (OpenShell, Kata, MCP Gateway, AI Gateway). Everything in the repo is written in English.
 
