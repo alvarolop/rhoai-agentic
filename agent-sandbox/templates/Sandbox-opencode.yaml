@@ -5,6 +5,14 @@ kind: Sandbox
 metadata:
   name: opencode
   namespace: {{ .Values.namespace }}
+  # The dashboard (AI hub > Agents) only lists Sandboxes that OpenShell made, by this label
+  # shortcut: we claim to be OpenShell; if OpenShell gets installed, check that its gateway does not reclaim or delete this Sandbox
+  labels:
+    openshell.ai/managed-by: openshell
+  annotations:
+    openshift.io/display-name: OpenCode
+    openshift.io/description: Coding agent in a Kata VM, using Gemini through MaaS
+    opendatahub.io/agent-framework: opencode
 spec:
   podTemplate:
     metadata:
