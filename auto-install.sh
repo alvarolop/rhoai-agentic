@@ -9,6 +9,7 @@ set -e
 INSTALL_KATA=true           # AWS only: Kata via EC2 nested virtualization on the non-GPU workers (adds one worker if none). Drains and reboots each worker once (needs the OSC operator)
 INSTALL_AGENT_MODELS=true   # Gemini (AI Studio) as MaaS external models: needs GEMINI_API_KEY in .env
 INSTALL_MCP_GATEWAY=true    # MCP gateway + Keycloak realm mcp + OpenShift MCP server: needs MCP_USERS_PASSWORD in .env
+INSTALL_AGENT_SANDBOX=true  # OpenCode as an Agent Sandbox (Kata) using Gemini through MaaS: needs the agent models
 ARGOCD_NAMESPACE=openshift-gitops
 
 #####################################
@@ -133,6 +134,7 @@ echo -e "FEATURE TOGGLES & CONFIG:"
 echo -e " * INSTALL_KATA: $INSTALL_KATA"
 echo -e " * INSTALL_AGENT_MODELS: $INSTALL_AGENT_MODELS"
 echo -e " * INSTALL_MCP_GATEWAY: $INSTALL_MCP_GATEWAY"
+echo -e " * INSTALL_AGENT_SANDBOX: $INSTALL_AGENT_SANDBOX"
 echo -e "====================\n"
 
 # Check if the user is logged in
@@ -192,6 +194,33 @@ if is_true "$INSTALL_MCP_GATEWAY"; then
     wait_for_application mcp-gateway
 else
     echo "⏭️  Skip installation of the MCP gateway..."
+fi
+
+echo -e "\n🤖 ======================"
+echo -e "🤖 =    Agent sandbox    ="
+echo -e "🤖 ======================\n"
+
+if is_true "$INSTALL_AGENT_SANDBOX"; then
+    oc create namespace agents --dry-run=client -o yaml | oc apply -f -
+    # shortcut: the MaaS key (90 days, minted as you on subscription "agents") is created once; delete the Secret and rerun to renew it
+    if ! oc get secret opencode -n agents &> /dev/null; then
+        echo -e "🔑 Mint a MaaS API key for OpenCode"
+        MAAS_HOST=$(oc get route -n openshift-ingress -l gateway.networking.k8s.io/gateway-name=maas-default-gateway -o jsonpath='{.items[0].spec.host}')
+        MAAS_API_KEY=$(curl -sS -X POST "https://$MAAS_HOST/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" \
+            -H "Content-Type: application/json" -d '{"name":"opencode","description":"OpenCode agent sandbox (rhoai-agentic)","subscription":"agents","expiresIn":"90d"}' | jq -r '.key // empty')
+        [[ -n "$MAAS_API_KEY" ]] || { echo "❌ Could not mint a MaaS API key on subscription agents (INSTALL_AGENT_MODELS first)."; exit 1; }
+        oc create secret generic opencode -n agents --from-literal=MAAS_API_KEY="$MAAS_API_KEY" \
+            --from-literal=OPENCODE_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=')"
+    fi
+
+    echo -e "🚀 Trigger the ArgoCD application of the agent sandbox (OpenCode)"
+    cat application-agent-sandbox.yaml | \
+    CLUSTER_DOMAIN=$(oc get ingresses.config cluster -o jsonpath='{.spec.domain}') \
+    envsubst '$CLUSTER_DOMAIN' | oc apply -f -
+
+    wait_for_application agent-sandbox
+else
+    echo "⏭️  Skip installation of the agent sandbox..."
 fi
 
 echo "🎊 That's all!! :)"

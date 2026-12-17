@@ -1,0 +1,30 @@
+---
+# /etc/opencode/opencode.json has the highest precedence of OpenCode's config files
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-config
+  namespace: {{ .Values.namespace }}
+data:
+  opencode.json: |
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "model": "maas/{{ .Values.model.name }}",
+      "providers": {
+        "maas": {
+          "name": "OpenShift AI MaaS",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": {
+            "baseURL": "https://maas.{{ required "clusterDomain is required" .Values.clusterDomain }}/{{ .Values.model.namespace }}/{{ .Values.model.name }}/v1",
+            "apiKey": "{env:MAAS_API_KEY}"
+          },
+          "models": {
+            "{{ .Values.model.name }}": {
+              "modelID": "{{ .Values.model.name }}",
+              "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+              "limit": { "context": {{ .Values.model.context }}, "output": {{ .Values.model.output }} }
+            }
+          }
+        }
+      }
+    }

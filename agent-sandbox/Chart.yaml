@@ -1,0 +1,5 @@
+apiVersion: v2
+name: agent-sandbox
+description: Agents as Agent Sandbox Sandboxes (Kata); first one, OpenCode with Gemini through MaaS
+type: application
+version: 0.1.0

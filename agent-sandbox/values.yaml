@@ -1,0 +1,18 @@
+# Apps domain (apps.<cluster>.<base>). Filled by auto-install.sh.
+clusterDomain: ""
+
+# Namespace and Secret "opencode" (MAAS_API_KEY, OPENCODE_PASSWORD) are created by auto-install.sh, not by this chart
+namespace: agents
+
+opencode:
+  image: ghcr.io/anomalyco/opencode:2.6.1
+  # kata: the pod runs in its own microVM (kata/KataConfig.yaml). "" for plain runc.
+  runtimeClassName: kata
+  storage: 10Gi   # /workspace: code, and HOME (sessions, auth)
+
+# MaaS model from agent-models; the MaaS URL is per model: https://maas.<domain>/<namespace>/<model>/v1
+model:
+  namespace: models-as-a-service
+  name: gemini-flash-lite
+  context: 1000000
+  output: 65536

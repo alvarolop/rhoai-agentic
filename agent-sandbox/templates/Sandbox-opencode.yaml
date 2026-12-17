@@ -1,0 +1,56 @@
+---
+# OpenCode server and web UI on 4096 (user "opencode", password OPENCODE_PASSWORD). No Route: reach it with oc port-forward.
+apiVersion: agents.x-k8s.io/v1beta1
+kind: Sandbox
+metadata:
+  name: opencode
+  namespace: {{ .Values.namespace }}
+spec:
+  podTemplate:
+    metadata:
+      labels:
+        app: opencode
+    spec:
+      {{- with .Values.opencode.runtimeClassName }}
+      runtimeClassName: {{ . }}
+      {{- end }}
+      # The agent runs shell commands: give it no cluster credentials
+      automountServiceAccountToken: false
+      containers:
+        - name: opencode
+          image: {{ .Values.opencode.image }}
+          args: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+          workingDir: /workspace
+          env:
+            # The image expects /root; OpenShift runs it as a random UID
+            - name: HOME
+              value: /workspace
+          envFrom:
+            - secretRef:
+                name: opencode
+          ports:
+            - name: http
+              containerPort: 4096
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: config
+              mountPath: /etc/opencode
+      volumes:
+        - name: config
+          configMap:
+            name: opencode-config
+  volumeClaimTemplates:
+    - metadata:
+        name: workspace
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.opencode.storage }}
