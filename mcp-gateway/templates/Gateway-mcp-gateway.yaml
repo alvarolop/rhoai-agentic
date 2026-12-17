@@ -7,6 +7,8 @@ metadata:
   namespace: openshift-ingress
   annotations:
     networking.istio.io/service-type: ClusterIP
+    # Authorino only speaks TLS here: odh-model-controller then adds the TLS EnvoyFilter (<gateway>-authn-ssl); without it every request gets 500
+    security.opendatahub.io/authorino-tls-bootstrap: "true"
   labels:
     kuadrant.io/gateway: "true"
 spec:

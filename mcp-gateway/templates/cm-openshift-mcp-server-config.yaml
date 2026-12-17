@@ -9,4 +9,6 @@ data:
     port = "8080"
     read_only = true
     toolsets = ["core"]
+    # The gateway forwards the user's Keycloak token, which the Kubernetes API rejects: always act as the ServiceAccount
+    cluster_auth_mode = "kubeconfig"
     enabled_tools = {{ concat .Values.tools.everyone .Values.tools.operators | toJson }}
