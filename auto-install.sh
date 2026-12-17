@@ -8,8 +8,9 @@ set -e
 
 INSTALL_KATA=true           # Kata on the AWS workers (drains and reboots each worker once)
 INSTALL_AGENT_MODELS=true   # Gemini as MaaS external models (needs GEMINI_API_KEY in .env)
-INSTALL_MCP_GATEWAY=true    # MCP gateway + OpenShift MCP server (needs MCP_USERS_PASSWORD in .env)
+INSTALL_MCP_GATEWAY=true    # MCP gateway + OpenShift MCP server (needs DEMO_USERS_PASSWORD in .env)
 INSTALL_AGENT_SANDBOX=true  # OpenCode in a Kata sandbox, using Gemini through MaaS
+INSTALL_OPENSHELL=true      # OpenShell gateway and dashboard, sandboxes in Kata (needs DEMO_USERS_PASSWORD in .env)
 ARGOCD_NAMESPACE=openshift-gitops
 
 #####################################
@@ -52,6 +53,7 @@ echo -e " * INSTALL_KATA: $INSTALL_KATA"
 echo -e " * INSTALL_AGENT_MODELS: $INSTALL_AGENT_MODELS"
 echo -e " * INSTALL_MCP_GATEWAY: $INSTALL_MCP_GATEWAY"
 echo -e " * INSTALL_AGENT_SANDBOX: $INSTALL_AGENT_SANDBOX"
+echo -e " * INSTALL_OPENSHELL: $INSTALL_OPENSHELL"
 echo -e "====================\n"
 
 # Check if the user is logged in
@@ -164,15 +166,15 @@ echo -e "🔌 =     MCP gateway     ="
 echo -e "🔌 ======================\n"
 
 if [[ "$INSTALL_MCP_GATEWAY" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
-    if [[ -z "$MCP_USERS_PASSWORD" ]]; then
-        echo -e "❌ MCP_USERS_PASSWORD is empty. Fill it in .env."
+    if [[ -z "$DEMO_USERS_PASSWORD" ]]; then
+        echo -e "❌ DEMO_USERS_PASSWORD is empty. Fill it in .env."
         exit 1
     fi
 
     echo -e "🚀 Trigger the ArgoCD application of the MCP gateway"
     cat application-mcp-gateway.yaml | \
-        CLUSTER_DOMAIN=$CLUSTER_DOMAIN MCP_USERS_PASSWORD=$MCP_USERS_PASSWORD \
-        envsubst '$CLUSTER_DOMAIN $MCP_USERS_PASSWORD' | oc apply -f -
+        CLUSTER_DOMAIN=$CLUSTER_DOMAIN DEMO_USERS_PASSWORD=$DEMO_USERS_PASSWORD \
+        envsubst '$CLUSTER_DOMAIN $DEMO_USERS_PASSWORD' | oc apply -f -
     wait_for_application mcp-gateway
 else
     echo "⏭️  Skip installation of the MCP gateway..."
@@ -212,6 +214,49 @@ if [[ "$INSTALL_AGENT_SANDBOX" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
     echo -e "\t🔑 Password: oc get secret opencode -n rhoai-agents -o jsonpath='{.data.OPENCODE_PASSWORD}' | base64 -d"
 else
     echo "⏭️  Skip installation of the agent sandbox..."
+fi
+
+echo -e "\n🐚 ======================"
+echo -e "🐚 =      OpenShell      ="
+echo -e "🐚 ======================\n"
+
+if [[ "$INSTALL_OPENSHELL" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
+    if [[ -z "$DEMO_USERS_PASSWORD" ]]; then
+        echo -e "❌ DEMO_USERS_PASSWORD is empty. Fill it in .env."
+        exit 1
+    fi
+
+    # Random secrets, created once. Never recreate openshell-kek: it encrypts the provider credentials stored in the database.
+    echo -e "1️⃣ Create the OpenShell secrets (database, credential encryption key, Keycloak clients)"
+    oc create namespace rhoai-openshell --dry-run=client -o yaml | oc apply -f -
+    if ! oc get secret openshell-db -n rhoai-openshell &> /dev/null; then
+        DB_PASSWORD=$(openssl rand -hex 16)
+        oc create secret generic openshell-db -n rhoai-openshell \
+            --from-literal=password="$DB_PASSWORD" \
+            --from-literal=uri="postgresql://openshell:$DB_PASSWORD@openshell-db.rhoai-openshell.svc.cluster.local:5432/openshell"
+    fi
+    if ! oc get secret openshell-kek -n rhoai-openshell &> /dev/null; then
+        oc create secret generic openshell-kek -n rhoai-openshell --from-literal=key-encryption-key="$(openssl rand -base64 32)"
+    fi
+    if ! oc get secret openshell-realm -n keycloak &> /dev/null; then
+        DASHBOARD_CLIENT_SECRET=$(openssl rand -hex 24)
+        oc create secret generic openshell-realm -n keycloak \
+            --from-literal=dashboard-client-secret="$DASHBOARD_CLIENT_SECRET" \
+            --from-literal=automation-client-secret="$(openssl rand -hex 24)" \
+            --from-literal=users-password="$DEMO_USERS_PASSWORD"
+        oc create secret generic openshell-dashboard-oidc -n rhoai-openshell \
+            --from-literal=client-secret="$DASHBOARD_CLIENT_SECRET" \
+            --from-literal=cookie-secret="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+    fi
+
+    echo -e "\n2️⃣ Trigger the ArgoCD application of OpenShell"
+    cat application-openshell.yaml | \
+        CLUSTER_DOMAIN=$CLUSTER_DOMAIN envsubst '$CLUSTER_DOMAIN' | oc apply -f -
+    wait_for_application openshell
+
+    echo -e "\n\t🌐 Dashboard: https://$(oc get route openshell-dashboard -n rhoai-openshell -o jsonpath='{.spec.host}') (users agent-admin, agent-developer)"
+else
+    echo "⏭️  Skip installation of OpenShell..."
 fi
 
 echo -e "\n🎊 That's all!! :)"

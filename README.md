@@ -19,7 +19,7 @@ Demos and GitOps-friendly configuration for the agentic capabilities of Red Hat 
 | 04 | [`04-agent-sandbox`](04-agent-sandbox) | OpenCode in a Kata `Sandbox` (project `rhoai-agents`), shown in AI hub > Agents | [`testing/04-agent-sandbox`](testing/04-agent-sandbox) | [001](docs/001-openshell-on-openshift.md#how-agents-get-created-affects-the-chart-design) |
 
 Before running it:
-- Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY` and `MCP_USERS_PASSWORD`.
+- Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY` and `DEMO_USERS_PASSWORD`.
 - For step 01, link your ocp-on-aws AWS vars file: `ln -s <path> aws-env-vars`.
 
 The notes behind each step live in [`docs/`](docs/README.md).

@@ -1,0 +1,83 @@
+---
+# Clients and roles from the OpenShell RHOAI Keycloak guide (realm roles openshell-admin / openshell-user), plus:
+# - openshell-automation: client credentials with the admin role, so auto-install.sh can drive the CLI without a browser
+# - demo users agent-admin and agent-developer
+# The secrets come from Secret "openshell-realm" through placeholders, so they never travel in the Application.
+# shortcut: a KeycloakRealmImport only creates the realm; later changes here are not applied. Delete the realm in Keycloak to re-import.
+{{- $ns := .Values.namespace }}
+apiVersion: k8s.keycloak.org/v2beta1
+kind: KeycloakRealmImport
+metadata:
+  name: {{ .Values.keycloak.realm }}
+  namespace: {{ .Values.keycloak.namespace }}
+spec:
+  keycloakCRName: {{ .Values.keycloak.instance }}
+  placeholders:
+    DASHBOARD_CLIENT_SECRET:
+      secret: {name: openshell-realm, key: dashboard-client-secret}
+    AUTOMATION_CLIENT_SECRET:
+      secret: {name: openshell-realm, key: automation-client-secret}
+    USERS_PASSWORD:
+      secret: {name: openshell-realm, key: users-password}
+  realm:
+    realm: {{ .Values.keycloak.realm }}
+    enabled: true
+    roles:
+      realm:
+        - name: openshell-admin
+        - name: openshell-user
+    clients:
+      # Only a token audience: no login flow
+      - clientId: openshell-api-{{ $ns }}
+        publicClient: true
+        standardFlowEnabled: false
+        directAccessGrantsEnabled: false
+      - clientId: openshell-dashboard-{{ $ns }}
+        publicClient: false
+        secret: ${DASHBOARD_CLIENT_SECRET}
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris: [https://{{ include "openshell.dashboardHost" . }}/oauth2/callback]
+        webOrigins: [https://{{ include "openshell.dashboardHost" . }}]
+        attributes:
+          post.logout.redirect.uris: https://{{ include "openshell.dashboardHost" . }}/*
+          pkce.code.challenge.method: S256
+        protocolMappers:
+          {{- include "openshell.audienceMapper" . | nindent 10 }}
+      # The openshell CLI: browser login on localhost, or a device code with OPENSHELL_NO_BROWSER=1
+      - clientId: openshell-cli-{{ $ns }}
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris: [http://127.0.0.1/*, http://localhost/*]
+        attributes:
+          pkce.code.challenge.method: S256
+          oauth2.device.authorization.grant.enabled: "true"
+        protocolMappers:
+          {{- include "openshell.audienceMapper" . | nindent 10 }}
+      - clientId: openshell-automation
+        publicClient: false
+        secret: ${AUTOMATION_CLIENT_SECRET}
+        standardFlowEnabled: false
+        directAccessGrantsEnabled: false
+        serviceAccountsEnabled: true
+        protocolMappers:
+          {{- include "openshell.audienceMapper" . | nindent 10 }}
+    users:
+      - username: service-account-openshell-automation
+        enabled: true
+        serviceAccountClientId: openshell-automation
+        realmRoles: [openshell-admin]
+      {{- range $user, $roles := dict "agent-admin" (list "openshell-admin" "openshell-user") "agent-developer" (list "openshell-user") }}
+      - username: {{ $user }}
+        enabled: true
+        email: {{ $user }}@example.com
+        emailVerified: true
+        firstName: {{ $user }}
+        lastName: demo
+        realmRoles: {{ toJson $roles }}
+        credentials:
+          - type: password
+            value: ${USERS_PASSWORD}
+            temporary: false
+      {{- end }}

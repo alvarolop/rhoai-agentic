@@ -18,7 +18,7 @@ spec:
       values: |
         clusterDomain: "$CLUSTER_DOMAIN"
         # Dev-only: the password travels in the Application. Do not use this for production.
-        usersPassword: "$MCP_USERS_PASSWORD"
+        usersPassword: "$DEMO_USERS_PASSWORD"
   syncPolicy:
     automated:
       prune: true

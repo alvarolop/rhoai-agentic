@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks the MCP gateway end to end: no token -> 401; mcp-user may list pods but not read logs; mcp-operator may do both.
-# Needs: oc (logged in), curl, jq, and MCP_USERS_PASSWORD (from .env, as auto-install.sh).
+# Needs: oc (logged in), curl, jq, and DEMO_USERS_PASSWORD (from .env, as auto-install.sh).
 #
 #   testing/03-mcp-gateway/test-mcp-gateway.sh
 
@@ -12,14 +12,14 @@ ok()  { echo "  ✅ $*"; }
 bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
 oc whoami &> /dev/null || { echo "❌ You are not logged in. Please log in and run the script again." >&2; exit 1; }
-[[ -n "${MCP_USERS_PASSWORD:-}" ]] || { echo "❌ MCP_USERS_PASSWORD is empty. Export it or fill it in .env." >&2; exit 1; }
+[[ -n "${DEMO_USERS_PASSWORD:-}" ]] || { echo "❌ DEMO_USERS_PASSWORD is empty. Export it or fill it in .env." >&2; exit 1; }
 MCP="https://$(oc get route mcp-gateway -n openshift-ingress -o jsonpath='{.spec.host}')/mcp"
 ISSUER=$(oc get mcpgatewayextension mcp-gateway -n mcp-system -o jsonpath='{.spec.oauthProtectedResource.authorizationServers[0]}')
 POD=$(oc get pods -n "$NS" -o jsonpath='{.items[0].metadata.name}')
 
 token() {
     curl -sS "$ISSUER/protocol/openid-connect/token" -d grant_type=password -d client_id=mcp-client \
-        -d username="$1" --data-urlencode password="$MCP_USERS_PASSWORD" | jq -r '.access_token // empty'
+        -d username="$1" --data-urlencode password="$DEMO_USERS_PASSWORD" | jq -r '.access_token // empty'
 }
 
 session() {

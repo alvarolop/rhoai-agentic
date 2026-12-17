@@ -1,0 +1,5 @@
+apiVersion: v2
+name: openshell
+description: What the OpenShell gateway needs around it (PostgreSQL, Keycloak realm); the gateway and its dashboard come from the upstream charts
+type: application
+version: 0.1.0

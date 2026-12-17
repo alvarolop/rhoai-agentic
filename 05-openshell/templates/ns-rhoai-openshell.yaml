@@ -1,0 +1,12 @@
+---
+# Gateway and sandboxes share this namespace. Labelled as a Data Science project so its agents show up in AI hub > Agents.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    openshift.io/display-name: RHOAI - OpenShell
+    openshift.io/description: OpenShell gateway, its dashboard and the agent sandboxes it creates
+  labels:
+    opendatahub.io/dashboard: 'true'

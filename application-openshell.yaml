@@ -1,0 +1,56 @@
+---
+# Three Helm releases in one app: 05-openshell (namespace, PostgreSQL, Keycloak realm), then the upstream gateway and
+# dashboard charts at the versions RHOAI 3.6 ships, with their values from 05-openshell/values-*.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  labels:
+    app: openshell
+  name: openshell
+  namespace: openshift-gitops
+spec:
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: rhoai-openshell
+  project: default
+  sources:
+    - repoURL: https://github.com/alvarolop/rhoai-agentic.git
+      targetRevision: main
+      path: 05-openshell
+      helm:
+        values: |
+          clusterDomain: "$CLUSTER_DOMAIN"
+    - repoURL: https://github.com/alvarolop/rhoai-agentic.git
+      targetRevision: main
+      ref: values
+    - repoURL: ghcr.io/nvidia/openshell
+      chart: helm-chart
+      targetRevision: 0.1.3
+      helm:
+        releaseName: openshell
+        valueFiles:
+          - $values/05-openshell/values-gateway.yaml
+        parameters:
+          - name: server.oidc.issuer
+            value: https://keycloak-ingress-keycloak.$CLUSTER_DOMAIN/realms/openshell
+          - name: openshiftRoute.host
+            value: gateway-rhoai-openshell.$CLUSTER_DOMAIN
+          - name: pkiInitJob.serverDnsNames[0]
+            value: gateway-rhoai-openshell.$CLUSTER_DOMAIN
+    - repoURL: quay.io/ai-openshell/charts
+      chart: console
+      targetRevision: 0.1.5
+      helm:
+        releaseName: openshell-dashboard
+        valueFiles:
+          - $values/05-openshell/values-dashboard.yaml
+        parameters:
+          - name: oidc.issuer
+            value: https://keycloak-ingress-keycloak.$CLUSTER_DOMAIN/realms/openshell
+          - name: openshiftRoute.host
+            value: dashboard-rhoai-openshell.$CLUSTER_DOMAIN
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions: []

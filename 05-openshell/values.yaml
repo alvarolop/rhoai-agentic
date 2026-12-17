@@ -1,0 +1,17 @@
+# Apps domain (apps.<cluster>.<base>). Filled by auto-install.sh.
+clusterDomain: ""
+
+# Also used in values-gateway.yaml and values-dashboard.yaml: change all three together
+namespace: rhoai-openshell
+
+# Keycloak instance from rhoai-gitops. This chart adds the realm "openshell" to it.
+# Secret "openshell-realm" in that namespace (created by auto-install.sh) holds the client secrets and the users password.
+keycloak:
+  namespace: keycloak
+  instance: keycloak
+  realm: openshell
+
+# Development PostgreSQL, from the OpenShell RHOAI guide. Secret "openshell-db" (password, uri) comes from auto-install.sh.
+postgresql:
+  image: registry.access.redhat.com/hi/postgresql@sha256:67599d73c3dae0e8685c2f9ba31c11028477816bbc254cf862543cfb11c2dc3f
+  storage: 5Gi
