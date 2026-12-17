@@ -1,0 +1,23 @@
+---
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPGatewayExtension
+metadata:
+  name: mcp-gateway
+  namespace: mcp-system
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mcp-gateway
+    namespace: openshift-ingress
+    sectionName: mcp
+  publicHost: {{ include "mcp.host" . }}
+  # Served at /.well-known/oauth-protected-resource: tells MCP clients where to log in
+  oauthProtectedResource:
+    resource: https://{{ include "mcp.host" . }}/mcp
+    authorizationServers:
+      - {{ include "mcp.issuer" . }}
+    scopesSupported:
+      - openid
+      - profile
+      - roles

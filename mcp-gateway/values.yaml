@@ -1,0 +1,27 @@
+# Apps domain (apps.<cluster>.<base>). Filled by auto-install.sh.
+clusterDomain: ""
+
+# Keycloak instance from rhoai-gitops (keycloak app). This chart only adds the realm below to it.
+keycloak:
+  namespace: keycloak
+  instance: keycloak
+  host: ""   # default: keycloak-ingress-keycloak.<clusterDomain>
+  realm: mcp
+
+# Demo users mcp-user (group mcp-users) and mcp-operator (groups mcp-users, mcp-operators).
+# Dev-only: the password travels in the Application. Filled by auto-install.sh from .env.
+usersPassword: ""
+
+# OpenShift MCP server from the RHOAI MCP catalog (com.redhat/openshift-mcp-server)
+server:
+  namespace: mcp-demo
+  name: openshift
+  image: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9:1.1
+
+# Per-tool access, enforced by the gateway. Every tool listed here is the only one the server enables.
+tools:
+  everyone:    # group mcp-users
+    - pods_list_in_namespace
+    - pods_get
+  operators:   # group mcp-operators
+    - pods_log

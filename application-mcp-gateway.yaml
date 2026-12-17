@@ -1,0 +1,26 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  labels:
+    app: mcp-gateway
+  name: mcp-gateway
+  namespace: openshift-gitops
+spec:
+  destination:
+    server: 'https://kubernetes.default.svc'
+  project: default
+  source:
+    repoURL: https://github.com/alvarolop/rhoai-agentic.git
+    targetRevision: main
+    path: mcp-gateway
+    helm:
+      values: |
+        clusterDomain: "$CLUSTER_DOMAIN"
+        # Dev-only: the password travels in the Application. Do not use this for production.
+        usersPassword: "$MCP_USERS_PASSWORD"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions: []

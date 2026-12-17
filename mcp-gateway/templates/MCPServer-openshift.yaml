@@ -1,0 +1,41 @@
+---
+# Managed with oc/Argo CD only: saving it in the 3.6 dashboard (v1alpha1) clears spec.gateway
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: {{ .Values.server.name }}
+  namespace: {{ .Values.server.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      ref: {{ .Values.server.image }}
+  config:
+    port: 8080
+    path: /mcp
+    arguments:
+      - --config
+      - /etc/mcp-config/config.toml
+    storage:
+      - path: /etc/mcp-config
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-mcp-server-config
+  runtime:
+    security:
+      serviceAccountName: mcp-viewer
+  # Replaces the default peers (only the extension namespace): the gateway pods run in openshift-ingress, else tool calls get 504
+  network:
+    ingressFrom:
+      {{- range list "redhat-ods-applications" "mcp-system" "openshift-ingress" }}
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: {{ . }}
+      {{- end }}
+  gateway:
+    provider: kuadrant
+    configRef: mcp-gateway-config

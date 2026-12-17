@@ -1,0 +1,17 @@
+---
+# TLS ends at the router (cluster wildcard cert); the gateway service is ClusterIP, named <gateway>-<gatewayclass>
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: mcp-gateway
+  namespace: openshift-ingress
+spec:
+  host: {{ include "mcp.host" . }}
+  to:
+    kind: Service
+    name: mcp-gateway-mcp-gateway
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

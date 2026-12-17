@@ -1,0 +1,12 @@
+---
+# kuadrant gateway provider: which MCPGatewayExtension and listener register this server
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-gateway-config
+  namespace: {{ .Values.server.namespace }}
+data:
+  extension-name: mcp-gateway
+  extension-namespace: mcp-system
+  section-name: mcps
+  prefix: {{ .Values.server.name }}_

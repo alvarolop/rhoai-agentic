@@ -1,0 +1,62 @@
+---
+# shortcut: a KeycloakRealmImport only creates the realm; later changes here are not applied. Delete the realm in Keycloak to re-import.
+{{- $client := include "mcp.serverClient" . }}
+apiVersion: k8s.keycloak.org/v2beta1
+kind: KeycloakRealmImport
+metadata:
+  name: {{ .Values.keycloak.realm }}
+  namespace: {{ .Values.keycloak.namespace }}
+spec:
+  keycloakCRName: {{ .Values.keycloak.instance }}
+  realm:
+    realm: {{ .Values.keycloak.realm }}
+    enabled: true
+    clients:
+      # Holds one "tool:<name>" role per tool; never used to log in
+      - clientId: {{ $client }}
+        publicClient: true
+        standardFlowEnabled: false
+        fullScopeAllowed: false
+      # What MCP clients log in with (MCP Inspector on localhost; password grant for scripts)
+      - clientId: mcp-client
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: true
+        redirectUris:
+          - http://localhost:6274/*
+          - http://127.0.0.1:6274/*
+        webOrigins:
+          - "+"
+    roles:
+      client:
+        {{ $client }}:
+          {{- range concat .Values.tools.everyone .Values.tools.operators }}
+          - name: tool:{{ . }}
+          {{- end }}
+    groups:
+      - name: mcp-users
+        clientRoles:
+          {{ $client }}:
+            {{- range .Values.tools.everyone }}
+            - tool:{{ . }}
+            {{- end }}
+      - name: mcp-operators
+        clientRoles:
+          {{ $client }}:
+            {{- range .Values.tools.operators }}
+            - tool:{{ . }}
+            {{- end }}
+    users:
+      {{- range $user, $groups := dict "mcp-user" (list "/mcp-users") "mcp-operator" (list "/mcp-users" "/mcp-operators") }}
+      - username: {{ $user }}
+        enabled: true
+        email: {{ $user }}@example.com
+        emailVerified: true
+        firstName: {{ $user }}
+        lastName: demo
+        groups: {{ toJson $groups }}
+        credentials:
+          - type: password
+            value: {{ required "usersPassword is required" $.Values.usersPassword | quote }}
+            temporary: false
+      {{- end }}

@@ -8,6 +8,7 @@ set -e
 
 INSTALL_KATA=true           # AWS only: Kata via EC2 nested virtualization on the non-GPU workers (adds one worker if none). Drains and reboots each worker once (needs the OSC operator)
 INSTALL_AGENT_MODELS=true   # Gemini (AI Studio) as MaaS external models: needs GEMINI_API_KEY in .env
+INSTALL_MCP_GATEWAY=true    # MCP gateway + Keycloak realm mcp + OpenShift MCP server: needs MCP_USERS_PASSWORD in .env
 ARGOCD_NAMESPACE=openshift-gitops
 
 #####################################
@@ -130,6 +131,7 @@ echo -e "\n===================="
 echo -e "FEATURE TOGGLES & CONFIG:"
 echo -e " * INSTALL_KATA: $INSTALL_KATA"
 echo -e " * INSTALL_AGENT_MODELS: $INSTALL_AGENT_MODELS"
+echo -e " * INSTALL_MCP_GATEWAY: $INSTALL_MCP_GATEWAY"
 echo -e "====================\n"
 
 # Check if the user is logged in
@@ -168,6 +170,27 @@ if is_true "$INSTALL_AGENT_MODELS"; then
     wait_for_application agent-models
 else
     echo "⏭️  Skip installation of the agent models..."
+fi
+
+echo -e "\n🔌 ======================"
+echo -e "🔌 =     MCP gateway     ="
+echo -e "🔌 ======================\n"
+
+if is_true "$INSTALL_MCP_GATEWAY"; then
+    if [[ -z "$MCP_USERS_PASSWORD" ]]; then
+        echo -e "❌ MCP_USERS_PASSWORD is empty. Export it or fill it in .env."
+        exit 1
+    fi
+
+    echo -e "🚀 Trigger the ArgoCD application of the MCP gateway"
+    cat application-mcp-gateway.yaml | \
+    CLUSTER_DOMAIN=$(oc get ingresses.config cluster -o jsonpath='{.spec.domain}') \
+    MCP_USERS_PASSWORD=$MCP_USERS_PASSWORD \
+    envsubst '$CLUSTER_DOMAIN $MCP_USERS_PASSWORD' | oc apply -f -
+
+    wait_for_application mcp-gateway
+else
+    echo "⏭️  Skip installation of the MCP gateway..."
 fi
 
 echo "🎊 That's all!! :)"

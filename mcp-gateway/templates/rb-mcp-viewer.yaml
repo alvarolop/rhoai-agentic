@@ -1,0 +1,15 @@
+---
+# Read-only, and only this namespace: whatever the gateway lets through, the server sees nothing else
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mcp-viewer
+  namespace: {{ .Values.server.namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: mcp-viewer
+    namespace: {{ .Values.server.namespace }}
