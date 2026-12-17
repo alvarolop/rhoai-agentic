@@ -249,7 +249,11 @@ if [[ "$INSTALL_OPENSHELL" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
             --from-literal=cookie-secret="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
     fi
 
-    echo -e "\n2️⃣ Trigger the ArgoCD application of OpenShell"
+    # The gateway only schedules sandboxes on a RuntimeClass that carries these approval labels. OSC owns the object.
+    echo -e "\n2️⃣ Approve the kata RuntimeClass for OpenShell sandboxes"
+    oc label runtimeclass kata openshell.ai/sandbox-attachable=true openshell.ai/sandbox-attachable-workspace=default --overwrite
+
+    echo -e "\n3️⃣ Trigger the ArgoCD application of OpenShell"
     cat application-openshell.yaml | \
         CLUSTER_DOMAIN=$CLUSTER_DOMAIN envsubst '$CLUSTER_DOMAIN' | oc apply -f -
     wait_for_application openshell

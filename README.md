@@ -5,7 +5,7 @@ Demos and GitOps-friendly configuration for the agentic capabilities of Red Hat 
 > [!IMPORTANT]
 > Everything in this repo assumes the cluster was installed with [ocp-on-aws](https://github.com/alvarolop/ocp-on-aws) and OpenShift AI was configured with [rhoai-gitops](https://github.com/alvarolop/rhoai-gitops).
 >
-> User and agent identity reuses the Keycloak that rhoai-gitops deploys (`INSTALL_KEYCLOAK=true`, from [keycloak-playground](https://github.com/alvarolop/keycloak-playground)). The realm for the agent demos is added there, in rhoai-gitops, not from this repo.
+> User and agent identity reuses the Keycloak that rhoai-gitops deploys (`INSTALL_KEYCLOAK=true`, from [keycloak-playground](https://github.com/alvarolop/keycloak-playground)). This repo only imports its own realms into it (`mcp`, `openshell`).
 
 ## What gets installed
 
@@ -17,12 +17,26 @@ Demos and GitOps-friendly configuration for the agentic capabilities of Red Hat 
 | 02 | [`02-agent-models`](02-agent-models) | Gemini (AI Studio) as MaaS external models, subscription `agents` | [`testing/02-agent-models`](testing/02-agent-models) | [005](docs/005-gemini-models.md) |
 | 03 | [`03-mcp-gateway`](03-mcp-gateway) | MCP gateway with Keycloak, and the OpenShift MCP server with one tool per group | [`testing/03-mcp-gateway`](testing/03-mcp-gateway) | [003](docs/003-mcp-on-openshift.md) |
 | 04 | [`04-agent-sandbox`](04-agent-sandbox) | OpenCode in a Kata `Sandbox` (project `rhoai-agents`), shown in AI hub > Agents | [`testing/04-agent-sandbox`](testing/04-agent-sandbox) | [001](docs/001-openshell-on-openshift.md#how-agents-get-created-affects-the-chart-design) |
+| 05 | [`05-openshell`](05-openshell) | OpenShell gateway and dashboard (project `rhoai-openshell`), sandboxes in Kata. The test also creates the demo sandbox | [`testing/05-openshell`](testing/05-openshell) | [001](docs/001-openshell-on-openshift.md#our-install-05-openshell-checked-2026-12-17) |
 
 Before running it:
 - Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY` and `DEMO_USERS_PASSWORD`.
 - For step 01, link your ocp-on-aws AWS vars file: `ln -s <path> aws-env-vars`.
 
 The notes behind each step live in [`docs/`](docs/README.md).
+
+## The demo
+
+Each chapter builds on the one before. Run its test first: it also leaves the demo ready.
+
+1. **Models as a service.** Gemini behind MaaS, with an API key per subscription. `testing/02-agent-models/test-models.sh`
+2. **Tools by group.** The same MCP endpoint gives `mcp-user` two tools and `mcp-operator` three. `testing/03-mcp-gateway/test-mcp-gateway.sh`
+3. **An agent in a VM.** OpenCode runs in a Kata `Sandbox` and appears in AI hub > Agents. Open its Route, ask for some code, and watch it write and run it.
+4. **A governed agent.** The same OpenCode under OpenShell (`testing/05-openshell/test-openshell.sh`):
+   - It only sees a placeholder for its MaaS key; the supervisor injects the real one, and only for the `opencode` binary.
+   - Ask it to fetch any website: the request is denied.
+   - See every allow and deny with `openshell logs opencode --source sandbox`, or in the OpenShell dashboard (`agent-admin`).
+   - Try it yourself with `openshell sandbox exec opencode -- opencode run --standalone "<task>"`.
 
 ## Architecture
 

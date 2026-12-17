@@ -14,7 +14,7 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 | CLI | matches the gateway chart (`0.1.3`) | `0.1.7` | — |
 
 - ODH published about 24 `vX.Y.Z-rhaiv.N` builds between 2026-11-03 and 2026-12-10. Z-streams move weekly, so never use `odh-stable` or a floating tag.
-- The 3.6 digests live in `deploy/rhoai/config-examples/config.example-rhoai-3.6-postgresql-keycloak.json`; a copy is in [helm-chart-backup](helm-chart-backup/).
+- **The digests in `deploy/rhoai/config-examples/config.example-rhoai-3.6-postgresql-keycloak.json` do not exist in `registry.redhat.io`** (`manifest unknown`, 2026-12-17). Pin the digests of the published `v3.6.0` tags instead (`skopeo inspect --raw docker://registry.redhat.io/rhoai/odh-openshell-gateway-rhel9:v3.6.0 | sha256sum`); [`values-gateway.yaml`](../05-openshell/values-gateway.yaml) has them. A copy of the example is in [helm-chart-backup](helm-chart-backup/).
 - `deploy/rhoai/install.py` is an interim installer "until an OpenShift Operator deploys OpenShell". It first ships with 3.6 GA. Its README also documents the plain Helm path (gateway values plus dashboard values), which is the one that fits Argo CD.
 
 ## Prerequisites on the cluster
@@ -116,10 +116,21 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 - Every allow or deny is an OCSF event: `openshell logs <sandbox> --source sandbox`.
 - `demos/mlflow-openshell-tracing` in agent-ops sends agent traces to MLflow on RHOAI.
 
+## Our install: `05-openshell` (checked 2026-12-17)
+
+Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, PostgreSQL, realm `openshell`) plus the gateway and dashboard charts with [`values-gateway.yaml`](../05-openshell/values-gateway.yaml) and [`values-dashboard.yaml`](../05-openshell/values-dashboard.yaml). Traps on the way:
+
+- **Argo CD and the gateway chart:** the encryption key Secret is generated with `lookup` + `randBytes`, so every render makes a new one and the stored credentials die. Create it once (`server.credentialStorage.existingSecret`, key `key-encryption-key`, `openssl rand -base64 32`). Also set `agentSandbox.preflight.enabled: false`.
+- **RuntimeClass admission:** with `defaultRuntimeClassName: kata`, sandbox creation fails with `RuntimeClass 'kata': external resource not admitted by required labels` until the RuntimeClass carries `openshell.ai/sandbox-attachable=true` and `openshell.ai/sandbox-attachable-workspace=default`. OSC owns it, so `auto-install.sh` labels it.
+- **Roles:** we use realm roles (`rolesClaim: realm_access.roles`) instead of PR #15's per-client roles: one gateway, so simpler. `openshell-admin` skips workspace membership.
+- **CLI as a service account:** with `OPENSHELL_OIDC_CLIENT_SECRET` set, `gateway add` and `gateway login` use client credentials (client `openshell-automation`). There is no refresh token, so log in again on each run. The CLI also needs the gateway CA: `openshell-client-tls` key `ca.crt` into `~/.config/openshell/gateways/<name>/mtls/ca.crt`.
+- **OpenCode image** (`quay.io/aipcc/base-images/agentic/opencode:2.4.3`): the binary is `/usr/local/bin/opencode` (that path goes in the provider profile), and there is no curl. Pass the config as `OPENCODE_CONFIG_CONTENT`. A profile path accepts `*` (`/models-as-a-service/*/v1/chat/completions`).
+- **Not on 3.6:** the gateway's MLflow trace relay needs 0.1.6-rhaiv.3 or later (RHOAI 3.7).
+
 ## Open questions
 
 - ~~Operator or DSC in 3.6?~~ Helm only: the operator was dropped ([007](007-rhoai-3.5-to-3.7.md)).
-- Does the 3.6 dashboard's Agent Ops tab read sandboxes from our gateway, and does it need a specific namespace or label?
+- ~~Does AI hub > Agents show OpenShell sandboxes?~~ Yes, any `Sandbox` labelled `openshell.ai/managed-by=openshell`, in any project with the dashboard label. The gateway names them `<workspace>--<name>` and sets no display name.
 - SPIRE (upstream Helm) or ZTWIM for SPIFFE on 3.6.
 
 ## More from agent-ops (clone in `docs/repos/agent-ops`, commit `d142bae`, 2026-12-10)

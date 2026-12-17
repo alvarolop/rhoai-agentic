@@ -1,0 +1,23 @@
+# OpenShell provider profile for MaaS. The test script replaces maas.example.com with the cluster MaaS host.
+# The sandbox gets a placeholder; the supervisor swaps in the real key, and only for the opencode binary on these two paths.
+# Based on opendatahub-io/agent-ops examples/rhoai/openai-compatible.yaml (d142bae).
+id: maas-openai
+display_name: OpenShift AI MaaS
+description: Models-as-a-Service on this cluster, OpenAI-compatible, with a MaaS API key
+category: inference
+inference_capable: true
+credentials:
+  - name: api_key
+    env_vars: [OPENAI_API_KEY]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+endpoints:
+  - host: maas.example.com
+    port: 443
+    protocol: rest
+    rules:
+      - allow: {method: GET, path: "/models-as-a-service/*/v1/models"}
+      - allow: {method: POST, path: "/models-as-a-service/*/v1/chat/completions"}
+    enforcement: enforce
+binaries: [/usr/local/bin/opencode]
