@@ -186,8 +186,8 @@ echo -e "🤖 ======================\n"
 if [[ "$INSTALL_AGENT_SANDBOX" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
 
     echo -e "1️⃣ Create the OpenCode secret: a MaaS API key (90 days) and the web UI password"
-    oc create namespace agents --dry-run=client -o yaml | oc apply -f -
-    if oc get secret opencode -n agents &> /dev/null; then
+    oc create namespace rhoai-agents --dry-run=client -o yaml | oc apply -f -
+    if oc get secret opencode -n rhoai-agents &> /dev/null; then
         echo -e "\t✅ Already there. Delete it and rerun to get a new key"
     else
         MAAS_HOST=$(oc get route -n openshift-ingress -l gateway.networking.k8s.io/gateway-name=maas-default-gateway -o jsonpath='{.items[0].spec.host}')
@@ -198,7 +198,7 @@ if [[ "$INSTALL_AGENT_SANDBOX" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
             echo -e "❌ Could not get a MaaS API key. The subscription agents comes with INSTALL_AGENT_MODELS."
             exit 1
         fi
-        oc create secret generic opencode -n agents \
+        oc create secret generic opencode -n rhoai-agents \
             --from-literal=MAAS_API_KEY="$MAAS_API_KEY" \
             --from-literal=OPENCODE_PASSWORD="$(openssl rand -hex 16)"
     fi
@@ -208,8 +208,8 @@ if [[ "$INSTALL_AGENT_SANDBOX" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
         CLUSTER_DOMAIN=$CLUSTER_DOMAIN envsubst '$CLUSTER_DOMAIN' | oc apply -f -
     wait_for_application agent-sandbox
 
-    echo -e "\n\t🌐 OpenCode: https://$(oc get route opencode -n agents -o jsonpath='{.spec.host}') (user opencode)"
-    echo -e "\t🔑 Password: oc get secret opencode -n agents -o jsonpath='{.data.OPENCODE_PASSWORD}' | base64 -d"
+    echo -e "\n\t🌐 OpenCode: https://$(oc get route opencode -n rhoai-agents -o jsonpath='{.spec.host}') (user opencode)"
+    echo -e "\t🔑 Password: oc get secret opencode -n rhoai-agents -o jsonpath='{.data.OPENCODE_PASSWORD}' | base64 -d"
 else
     echo "⏭️  Skip installation of the agent sandbox..."
 fi

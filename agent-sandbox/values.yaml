@@ -1,8 +1,8 @@
 # Apps domain (apps.<cluster>.<base>). Filled by auto-install.sh.
 clusterDomain: ""
 
-# Namespace and Secret "opencode" (MAAS_API_KEY, OPENCODE_PASSWORD) are created by auto-install.sh, not by this chart
-namespace: agents
+# Secret "opencode" (MAAS_API_KEY, OPENCODE_PASSWORD) is created by auto-install.sh, not by this chart
+namespace: rhoai-agents
 
 opencode:
   image: ghcr.io/anomalyco/opencode:2.6.1

@@ -4,7 +4,7 @@
 
 set -uo pipefail
 
-NS=agents; FAILS=0
+NS=rhoai-agents; FAILS=0
 ok()  { echo "  ✅ $*"; }
 bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
