@@ -104,7 +104,9 @@ install_kata() {
       sleep 60  # let the kubelet report NotReady first, so the wait below sees the restart
       oc wait node "$node" --for=condition=Ready --timeout=20m
     fi
-    # The operator moves labelled nodes to the kata-oc pool; the MCO installs Kata and reboots the (already empty) node
+    # The operator moves labelled nodes to the kata-oc pool; the MCO installs Kata and reboots the (still empty) node.
+    # Uncordon first: the MCO skips unschedulable nodes, so a cordoned node would wait forever. It drains again itself.
+    oc adm uncordon "$node"
     oc label node "$node" rhoai-agentic/kata=true --overwrite
     echo "⏳ $node: waiting for the kata-oc MachineConfig (reboot, up to 60 min)"
     for _ in $(seq 1 120); do
@@ -116,8 +118,7 @@ install_kata() {
       sleep 30
     done
     [[ "$des" == rendered-kata-oc-* && "$cur" == "$des" && "$st" == "Done" ]] || {
-      echo "❌ $node did not finish the kata-oc update in 60 min. It stays cordoned; check: oc get mcp kata-oc"; exit 1; }
-    oc adm uncordon "$node"
+      echo "❌ $node did not finish the kata-oc update in 60 min. Check: oc get mcp kata-oc"; exit 1; }
     echo "✅ $node: nested virtualization and Kata on"
   done
   oc get runtimeclass kata
