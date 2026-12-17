@@ -6,6 +6,7 @@ set -e
 # Set your environment variables here
 #####################################
 
+ENABLE_NESTED_VIRT=false    # AWS only: turn on EC2 nested virtualization on the workers (for Kata). Stops and restarts each worker that lacks it
 INSTALL_AGENT_MODELS=true   # Gemini (AI Studio) as MaaS external models: needs GEMINI_API_KEY in .env
 ARGOCD_NAMESPACE=openshift-gitops
 
@@ -42,12 +43,51 @@ wait_for_application() {
   done
 }
 
+# Turn on EC2 nested virtualization on every worker that is not also a control-plane node, one at a time.
+# shortcut: the Machine API cannot set it until OCP 5.1 (install-config day 0), so a replaced or scaled worker comes up without it; rerun this
+enable_nested_virt() {
+  local region node id type state
+  aws ec2 modify-instance-cpu-options help 2>/dev/null | grep -q -- '--nested-virtualization' || {
+    echo "❌ Your AWS CLI does not know --nested-virtualization. Update it (aws-cli 2 from 2026-02 or later)."; exit 1; }
+  region=$(oc get infrastructure cluster -o jsonpath='{.status.platformStatus.aws.region}')
+  [[ -n "$region" ]] || { echo "❌ This is not an AWS cluster."; exit 1; }
+
+  for node in $(oc get nodes -l 'node-role.kubernetes.io/worker,!node-role.kubernetes.io/control-plane' -o name); do
+    node=${node#node/}
+    id=$(oc get node "$node" -o jsonpath='{.spec.providerID}'); id=${id##*/}
+    type=$(oc get node "$node" -o jsonpath='{.metadata.labels.node\.kubernetes\.io/instance-type}')
+    state=$(aws ec2 describe-instances --region "$region" --instance-ids "$id" \
+      --query 'Reservations[0].Instances[0].CpuOptions.NestedVirtualization' --output text)
+    if [[ "$state" == "enabled" ]]; then echo "✅ $node ($type): nested virtualization already on"; continue; fi
+    if [[ -z $(aws ec2 describe-instance-types --region "$region" --instance-types "$type" \
+        --filters Name=processor-info.supported-features,Values=nested-virtualization --query 'InstanceTypes[0].InstanceType' --output text | grep -v None) ]]; then
+      echo "⚠️  $node ($type): this instance type does not support nested virtualization, skipped"; continue
+    fi
+
+    echo "🔄 $node ($id, $type): drain, stop, enable nested virtualization, start"
+    oc adm cordon "$node"
+    if ! oc adm drain "$node" --ignore-daemonsets --delete-emptydir-data --force --timeout=15m; then
+      oc adm uncordon "$node"; echo "❌ Could not drain $node. Nothing was stopped."; exit 1
+    fi
+    aws ec2 stop-instances --region "$region" --instance-ids "$id" >/dev/null
+    aws ec2 wait instance-stopped --region "$region" --instance-ids "$id"
+    aws ec2 modify-instance-cpu-options --region "$region" --instance-id "$id" --nested-virtualization enabled >/dev/null
+    aws ec2 start-instances --region "$region" --instance-ids "$id" >/dev/null
+    aws ec2 wait instance-running --region "$region" --instance-ids "$id"
+    sleep 60  # let the kubelet report NotReady first, so the wait below sees the restart
+    oc wait node "$node" --for=condition=Ready --timeout=20m
+    oc adm uncordon "$node"
+    echo "✅ $node: nested virtualization on"
+  done
+}
+
 # Secrets and model names: from the environment or from the git-ignored .env (see .env.example)
 if [[ -f ./.env ]]; then set -a; source ./.env; set +a; fi
 
 # Print feature toggles
 echo -e "\n===================="
 echo -e "FEATURE TOGGLES & CONFIG:"
+echo -e " * ENABLE_NESTED_VIRT: $ENABLE_NESTED_VIRT"
 echo -e " * INSTALL_AGENT_MODELS: $INSTALL_AGENT_MODELS"
 echo -e "====================\n"
 
@@ -57,6 +97,16 @@ if ! oc whoami &> /dev/null; then
     exit 1
 else
     echo -e "✅ Check. You are correctly logged in. Continue..."
+fi
+
+echo -e "\n☁️ ======================"
+echo -e "☁️ = Nested virt (AWS)  ="
+echo -e "☁️ ======================\n"
+
+if is_true "$ENABLE_NESTED_VIRT"; then
+    enable_nested_virt
+else
+    echo "⏭️  Skip nested virtualization on the workers..."
 fi
 
 echo -e "\n🧠 ======================"
