@@ -1,0 +1,12 @@
+---
+# Kata only on the workers that auto-install.sh labels rhoai-agentic/kata=true, after it turns on EC2 nested virtualization.
+# enableMixedCluster: VM nodes with nested virtualization run the plain kata RuntimeClass, no peer pods (OSC 1.14).
+apiVersion: kataconfiguration.openshift.io/v1
+kind: KataConfig
+metadata:
+  name: kata
+spec:
+  enableMixedCluster: true
+  kataConfigPoolSelector:
+    matchLabels:
+      rhoai-agentic/kata: "true"

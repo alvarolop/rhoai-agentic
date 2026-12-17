@@ -6,7 +6,7 @@ set -e
 # Set your environment variables here
 #####################################
 
-ENABLE_NESTED_VIRT=false    # AWS only: turn on EC2 nested virtualization on the workers (for Kata). Stops and restarts each worker that lacks it
+INSTALL_KATA=true           # AWS only: Kata via EC2 nested virtualization on the non-GPU workers (adds one worker if none). Drains and reboots each worker once (needs the OSC operator)
 INSTALL_AGENT_MODELS=true   # Gemini (AI Studio) as MaaS external models: needs GEMINI_API_KEY in .env
 ARGOCD_NAMESPACE=openshift-gitops
 
@@ -43,42 +43,76 @@ wait_for_application() {
   done
 }
 
-# Turn on EC2 nested virtualization on every worker that is neither a control-plane nor a GPU node (NFD NVIDIA PCI label), one at a time.
-# shortcut: the Machine API cannot set it until OCP 5.1 (install-config day 0), so a replaced or scaled worker comes up without it; rerun this
-enable_nested_virt() {
-  local region node id type state
+# Kata on the workers that are neither control-plane nor GPU nodes, one at a time and with a single drain each:
+# drain, turn on EC2 nested virtualization (stop/start), label the node so the KataConfig adds it (MCO reboot), uncordon.
+# shortcut: the Machine API cannot set nested virtualization until OCP 5.1 (install-config day 0), so a replaced or scaled worker comes up without it; rerun this
+install_kata() {
+  local region node id type state nodes
+  oc get crd kataconfigs.kataconfiguration.openshift.io >/dev/null 2>&1 || {
+    echo "❌ No KataConfig CRD. Install the sandboxed containers operator first (rhoai-gitops rhoai-dependencies)."; exit 1; }
   aws ec2 modify-instance-cpu-options help 2>/dev/null | grep -q -- '--nested-virtualization' || {
     echo "❌ Your AWS CLI does not know --nested-virtualization. Update it (aws-cli 2 from 2026-02 or later)."; exit 1; }
   region=$(oc get infrastructure cluster -o jsonpath='{.status.platformStatus.aws.region}')
   [[ -n "$region" ]] || { echo "❌ This is not an AWS cluster."; exit 1; }
 
-  for node in $(oc get nodes -l 'node-role.kubernetes.io/worker,!node-role.kubernetes.io/control-plane,!feature.node.kubernetes.io/pci-10de.present' -o name); do
+  local selector='node-role.kubernetes.io/worker,!node-role.kubernetes.io/control-plane,!feature.node.kubernetes.io/pci-10de.present'
+  nodes=$(oc get nodes -l "$selector" -o name)
+  # With no worker nodes the operator sees a converged cluster and would put Kata on the control plane: add one installer worker (AZ a)
+  if [[ -z "$nodes" ]]; then
+    local ms
+    ms="$(oc get infrastructure cluster -o jsonpath='{.status.infrastructureName}')-worker-${region}a"
+    echo "🎯 No worker nodes for Kata: scaling $ms to 1"
+    oc scale machineset "$ms" -n openshift-machine-api --replicas=1
+    oc wait machineset "$ms" -n openshift-machine-api --for=jsonpath='{.status.readyReplicas}'=1 --timeout=20m
+    nodes=$(oc get nodes -l "$selector" -o name)
+  fi
+  oc apply -f kata/KataConfig.yaml
+
+  for node in $nodes; do
     node=${node#node/}
     id=$(oc get node "$node" -o jsonpath='{.spec.providerID}'); id=${id##*/}
     type=$(oc get node "$node" -o jsonpath='{.metadata.labels.node\.kubernetes\.io/instance-type}')
     state=$(aws ec2 describe-instances --region "$region" --instance-ids "$id" \
       --query 'Reservations[0].Instances[0].CpuOptions.NestedVirtualization' --output text)
-    if [[ "$state" == "enabled" ]]; then echo "✅ $node ($type): nested virtualization already on"; continue; fi
-    if [[ -z $(aws ec2 describe-instance-types --region "$region" --instance-types "$type" \
+    if [[ "$state" == "enabled" && $(oc get node "$node" -o jsonpath='{.metadata.labels.rhoai-agentic/kata}') == "true" ]]; then
+      echo "✅ $node ($type): nested virtualization and Kata already on"; continue
+    fi
+    if [[ "$state" != "enabled" && -z $(aws ec2 describe-instance-types --region "$region" --instance-types "$type" \
         --filters Name=processor-info.supported-features,Values=nested-virtualization --query 'InstanceTypes[0].InstanceType' --output text | grep -v None) ]]; then
       echo "⚠️  $node ($type): this instance type does not support nested virtualization, skipped"; continue
     fi
 
-    echo "🔄 $node ($id, $type): drain, stop, enable nested virtualization, start"
+    echo "🔄 $node ($id, $type): drain once, then nested virtualization and Kata"
     oc adm cordon "$node"
     if ! oc adm drain "$node" --ignore-daemonsets --delete-emptydir-data --force --timeout=15m; then
       oc adm uncordon "$node"; echo "❌ Could not drain $node. Nothing was stopped."; exit 1
     fi
-    aws ec2 stop-instances --region "$region" --instance-ids "$id" >/dev/null
-    aws ec2 wait instance-stopped --region "$region" --instance-ids "$id"
-    aws ec2 modify-instance-cpu-options --region "$region" --instance-id "$id" --nested-virtualization enabled >/dev/null
-    aws ec2 start-instances --region "$region" --instance-ids "$id" >/dev/null
-    aws ec2 wait instance-running --region "$region" --instance-ids "$id"
-    sleep 60  # let the kubelet report NotReady first, so the wait below sees the restart
-    oc wait node "$node" --for=condition=Ready --timeout=20m
+    if [[ "$state" != "enabled" ]]; then
+      aws ec2 stop-instances --region "$region" --instance-ids "$id" >/dev/null
+      aws ec2 wait instance-stopped --region "$region" --instance-ids "$id"
+      aws ec2 modify-instance-cpu-options --region "$region" --instance-id "$id" --nested-virtualization enabled >/dev/null
+      aws ec2 start-instances --region "$region" --instance-ids "$id" >/dev/null
+      aws ec2 wait instance-running --region "$region" --instance-ids "$id"
+      sleep 60  # let the kubelet report NotReady first, so the wait below sees the restart
+      oc wait node "$node" --for=condition=Ready --timeout=20m
+    fi
+    # The operator moves labelled nodes to the kata-oc pool; the MCO installs Kata and reboots the (already empty) node
+    oc label node "$node" rhoai-agentic/kata=true --overwrite
+    echo "⏳ $node: waiting for the kata-oc MachineConfig (reboot, up to 60 min)"
+    for _ in $(seq 1 120); do
+      local cur des st
+      cur=$(oc get node "$node" -o jsonpath='{.metadata.annotations.machineconfiguration\.openshift\.io/currentConfig}')
+      des=$(oc get node "$node" -o jsonpath='{.metadata.annotations.machineconfiguration\.openshift\.io/desiredConfig}')
+      st=$(oc get node "$node" -o jsonpath='{.metadata.annotations.machineconfiguration\.openshift\.io/state}')
+      [[ "$des" == rendered-kata-oc-* && "$cur" == "$des" && "$st" == "Done" ]] && break
+      sleep 30
+    done
+    [[ "$des" == rendered-kata-oc-* && "$cur" == "$des" && "$st" == "Done" ]] || {
+      echo "❌ $node did not finish the kata-oc update in 60 min. It stays cordoned; check: oc get mcp kata-oc"; exit 1; }
     oc adm uncordon "$node"
-    echo "✅ $node: nested virtualization on"
+    echo "✅ $node: nested virtualization and Kata on"
   done
+  oc get runtimeclass kata
 }
 
 # Secrets and model names: from the environment or from the git-ignored .env (see .env.example)
@@ -87,7 +121,7 @@ if [[ -f ./.env ]]; then set -a; source ./.env; set +a; fi
 # Print feature toggles
 echo -e "\n===================="
 echo -e "FEATURE TOGGLES & CONFIG:"
-echo -e " * ENABLE_NESTED_VIRT: $ENABLE_NESTED_VIRT"
+echo -e " * INSTALL_KATA: $INSTALL_KATA"
 echo -e " * INSTALL_AGENT_MODELS: $INSTALL_AGENT_MODELS"
 echo -e "====================\n"
 
@@ -99,14 +133,14 @@ else
     echo -e "✅ Check. You are correctly logged in. Continue..."
 fi
 
-echo -e "\n☁️ ======================"
-echo -e "☁️ = Nested virt (AWS)  ="
-echo -e "☁️ ======================\n"
+echo -e "\n📦 ======================"
+echo -e "📦 =   Kata (AWS VMs)    ="
+echo -e "📦 ======================\n"
 
-if is_true "$ENABLE_NESTED_VIRT"; then
-    enable_nested_virt
+if is_true "$INSTALL_KATA"; then
+    install_kata
 else
-    echo "⏭️  Skip nested virtualization on the workers..."
+    echo "⏭️  Skip Kata on the workers..."
 fi
 
 echo -e "\n🧠 ======================"
