@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: https://github.com/alvarolop/rhoai-agentic.git
     targetRevision: main
-    path: mcp-gateway
+    path: 03-mcp-gateway
     helm:
       values: |
         clusterDomain: "$CLUSTER_DOMAIN"

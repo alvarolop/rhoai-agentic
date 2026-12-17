@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: https://github.com/alvarolop/rhoai-agentic.git
     targetRevision: main
-    path: agent-sandbox
+    path: 04-agent-sandbox
     helm:
       values: |
         clusterDomain: "$CLUSTER_DOMAIN"

@@ -76,7 +76,7 @@ Open questions:
 
 ## Deploy (step 3, on RHOAI 3.5.6)
 
-`agent-models/` (Argo CD app `agent-models`, toggle `INSTALL_AGENT_MODELS` in `auto-install.sh`, key from `.env`) registers each AI Studio model as a MaaS external model in `models-as-a-service`, with its own `agents` subscription and auth policy. Clients call `https://maas.<domain>/models-as-a-service/<name>/v1/chat/completions` with a MaaS key and `"model": "<name>"`. Test: `testing/01-models/test-models.sh` (chat + tool call).
+`02-agent-models/` (Argo CD app `agent-models`, toggle `INSTALL_AGENT_MODELS` in `auto-install.sh`, key from `.env`) registers each AI Studio model as a MaaS external model in `models-as-a-service`, with its own `agents` subscription and auth policy. Clients call `https://maas.<domain>/models-as-a-service/<name>/v1/chat/completions` with a MaaS key and `"model": "<name>"`. Test: `testing/02-agent-models/test-models.sh` (chat + tool call).
 
 Traps (MaaS and IPP `rhoai-3.5` branches):
 - External models only work in the **default tenant** (`models-as-a-service`), not in `maas-keycloak`.

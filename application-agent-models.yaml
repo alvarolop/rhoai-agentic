@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: https://github.com/alvarolop/rhoai-agentic.git
     targetRevision: main
-    path: agent-models
+    path: 02-agent-models
     helm:
       values: |
         # Dev-only: the key travels in the Application. Do not use this for production.

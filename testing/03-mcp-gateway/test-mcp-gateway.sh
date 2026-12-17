@@ -2,7 +2,7 @@
 # Checks the MCP gateway end to end: no token -> 401; mcp-user may list pods but not read logs; mcp-operator may do both.
 # Needs: oc (logged in), curl, jq, and MCP_USERS_PASSWORD (from .env, as auto-install.sh).
 #
-#   testing/02-mcp-gateway/test-mcp-gateway.sh
+#   testing/03-mcp-gateway/test-mcp-gateway.sh
 
 set -uo pipefail
 cd "$(dirname "$0")/../.." && [[ -f .env ]] && { set -a; source .env; set +a; }

@@ -99,7 +99,7 @@ if [[ "$INSTALL_KATA" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
     fi
 
     echo -e "\n2️⃣ Create the KataConfig (it only acts on nodes labelled rhoai-agentic/kata=true)"
-    oc apply -f kata/KataConfig.yaml
+    oc apply -f 01-kata/KataConfig.yaml
 
     echo -e "\n3️⃣ Enable Kata on each worker, one at a time"
     for NODE in $(oc get nodes -l "$WORKERS" -o jsonpath='{.items[*].metadata.name}'); do

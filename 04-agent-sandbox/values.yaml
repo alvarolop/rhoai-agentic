@@ -6,7 +6,7 @@ namespace: rhoai-agents
 
 opencode:
   image: ghcr.io/anomalyco/opencode:2.6.1
-  # kata: the pod runs in its own microVM (kata/KataConfig.yaml). "" for plain runc.
+  # kata: the pod runs in its own microVM (01-kata/KataConfig.yaml). "" for plain runc.
   runtimeClassName: kata
   storage: 10Gi   # /workspace: code, and HOME (sessions, auth)
 

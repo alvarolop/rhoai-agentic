@@ -24,8 +24,8 @@ Upstream Helm chart snapshots are a different thing: they live in `docs/helm-cha
 ## Layout (same pattern as rhoai-nim / rhoai-serving)
 
 - `auto-install.sh`: one `INSTALL_<FEATURE>` toggle per feature; applies `application-<feature>.yaml` with `envsubst` (secrets from `.env`) and waits for the Argo CD app.
-- `<feature-chart>/`: Helm chart per feature, templates named `<Kind>-<name>.yaml`; variants as `values-<x>.yaml`.
-- `testing/NN-<feature>/`: one test script per feature.
+- `NN-<feature>/`: Helm chart (or manifests) per feature, numbered in install order (the order of `auto-install.sh`), templates named `<Kind>-<name>.yaml`; variants as `values-<x>.yaml`.
+- `testing/NN-<feature>/`: one test script per feature, same number as its folder.
 - Operators (Agent Sandbox, sandboxed containers) live in rhoai-gitops `rhoai-dependencies`, not here.
 
 ## How we work here
