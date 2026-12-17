@@ -43,7 +43,7 @@ wait_for_application() {
   done
 }
 
-# Turn on EC2 nested virtualization on every worker that is not also a control-plane node, one at a time.
+# Turn on EC2 nested virtualization on every worker that is neither a control-plane nor a GPU node (NFD NVIDIA PCI label), one at a time.
 # shortcut: the Machine API cannot set it until OCP 5.1 (install-config day 0), so a replaced or scaled worker comes up without it; rerun this
 enable_nested_virt() {
   local region node id type state
@@ -52,7 +52,7 @@ enable_nested_virt() {
   region=$(oc get infrastructure cluster -o jsonpath='{.status.platformStatus.aws.region}')
   [[ -n "$region" ]] || { echo "❌ This is not an AWS cluster."; exit 1; }
 
-  for node in $(oc get nodes -l 'node-role.kubernetes.io/worker,!node-role.kubernetes.io/control-plane' -o name); do
+  for node in $(oc get nodes -l 'node-role.kubernetes.io/worker,!node-role.kubernetes.io/control-plane,!feature.node.kubernetes.io/pci-10de.present' -o name); do
     node=${node#node/}
     id=$(oc get node "$node" -o jsonpath='{.spec.providerID}'); id=${id##*/}
     type=$(oc get node "$node" -o jsonpath='{.metadata.labels.node\.kubernetes\.io/instance-type}')
