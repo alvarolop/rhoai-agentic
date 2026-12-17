@@ -79,6 +79,14 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 - Only the workload pod runs in the microVM; the supervisor pod keeps its own runtime. Landlock and seccomp rely on the guest kernel.
 - Not validated: peer pods (`kata-remote`) and GPU runtimes. The nftables initramfs patch is only for the old sidecar topology (0.0.116). Since 0.1.x the supervisor is a separate pod and does not need it.
 
+### Kata on AWS without metal nodes (checked 2026-12-17)
+
+- [OSC 1.14](https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.14/plan-con_compatibility_with_openshift_osc) lists **AWS nested virtualization as GA** (OCP 4.21.46+, 4.22.26+, 5.0.5+), next to AWS peer pods. A VM worker with nested virtualization runs the plain `kata` RuntimeClass, the one the OpenShell guide validated: set `enableMixedCluster: true` in the `KataConfig` and install NFD ([mixed-node clusters](https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.14/plan-con_plan_your_mixed_node_cluster_deployment)). Nested virtualization costs performance.
+- Trap: the [Agent Sandbox matrix](https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.14/plan-con_compatibility_with_openshift_agent_sandbox) lists only `runc` and `kata-remote` for AWS (`kata-runtime` only on bare metal). Agent Sandbox with Kata on a nested VM is not listed; ask the OSC team before promising it.
+- EC2 nested virtualization (AWS, 2026-02): Intel 8th gen (`c8i`, `m8i`, `r8i` and flex). It is off by default, even on `m8i`; enable it on a stopped instance with `aws ec2 modify-instance-cpu-options --instance-id <id> --nested-virtualization enabled`. Check with `oc debug node/<node> -- chroot /host sh -c 'grep -c -w vmx /proc/cpuinfo; ls /dev/kvm'`.
+- Up to OCP 5.0, the Machine API cannot set it (AWS `cpuOptions` only has `confidentialCompute`), so a replaced or scaled node comes up without it. Use a dedicated, tainted MachineSet and enable it by hand after scale-up.
+- OCP 5.1 adds day-0 support: `compute[].platform.aws.cpuOptions.nestedVirtualization: Enabled` in `install-config.yaml`, through Cluster API, compute pools only ([openshift/installer#11050](https://github.com/openshift/installer/pull/11050)).
+
 ## Identity: our Keycloak
 
 - The gateway and the dashboard accept any OIDC issuer: S256 PKCE, an HTTPS issuer, and asymmetric signing.

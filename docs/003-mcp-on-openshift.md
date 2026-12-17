@@ -65,6 +65,7 @@ Things that only exist in the 5.0 docs. None blocks us on 4.22 today; revisit wh
 - MCP server through the `MCPServer` CR and Catalog instead of Helm. The 5.0 doc still depends on RHOAI, so on 4.22 + RHOAI 3.6 we probably get the same.
 - `ovn-kubernetes`/`cni-diagnostics` toolsets, and VM management through MCP (`kubevirt` toolset). Both are Technology Preview.
 - OpenShift Lightspeed update assessments, run as an `AgenticRun` CR with results in an `AnalysisResult` CR (Technology Preview): OpenShift itself running agents as CRs.
+- OCP 5.1: day-0 EC2 nested virtualization for AWS compute pools, so Kata runs on VM workers without a manual step ([001](001-openshell-on-openshift.md#kata-on-aws-without-metal-nodes-checked-2026-12-17)).
 - The 4.22 toolset table lists `helm` and `metrics`; the 5.0 one doesn't. We'll have to check whether they were dropped or renamed.
 
 ## Open
