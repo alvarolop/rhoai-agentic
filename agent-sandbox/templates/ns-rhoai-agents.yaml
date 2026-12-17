@@ -6,7 +6,7 @@ metadata:
   name: {{ .Values.namespace }}
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
-    openshift.io/display-name: Agents
+    openshift.io/display-name: RHOAI - Agents
     openshift.io/description: Coding agents in Kata sandboxes, using models through MaaS
   labels:
     opendatahub.io/dashboard: 'true'
