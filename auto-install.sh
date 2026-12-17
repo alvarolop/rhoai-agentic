@@ -52,6 +52,13 @@ install_kata() {
     echo "❌ No KataConfig CRD. Install the sandboxed containers operator first (rhoai-gitops rhoai-dependencies)."; exit 1; }
   aws ec2 modify-instance-cpu-options help 2>/dev/null | grep -q -- '--nested-virtualization' || {
     echo "❌ Your AWS CLI does not know --nested-virtualization. Update it (aws-cli 2 from 2026-02 or later)."; exit 1; }
+  # AWS credentials: git-ignored aws-env-vars in the repo root (a symlink to your ocp-on-aws vars file, as in rhoai-gitops)
+  [[ -f ./aws-env-vars ]] || { echo "❌ No ./aws-env-vars. Link it: ln -s <path-to-your-aws-vars-file> aws-env-vars"; exit 1; }
+  source ./aws-env-vars
+  [[ -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" ]] || {
+    echo "❌ aws-env-vars must define AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY."; exit 1; }
+  export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+  aws sts get-caller-identity --query Account --output text >/dev/null || { echo "❌ Those AWS credentials do not work."; exit 1; }
   region=$(oc get infrastructure cluster -o jsonpath='{.status.platformStatus.aws.region}')
   [[ -n "$region" ]] || { echo "❌ This is not an AWS cluster."; exit 1; }
 

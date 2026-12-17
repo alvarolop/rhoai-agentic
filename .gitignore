@@ -10,6 +10,7 @@ docs/repos/
 # Local secrets; .env.example is the committed template
 .env
 .env.*
+aws-env-vars
 !.env.example
 # archify receipts next to the delivered diagrams
 docs/diagrams/*.json
