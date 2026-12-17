@@ -1,0 +1,17 @@
+---
+# oc port-forward does not reach a Kata pod (the server runs inside the VM), so the UI goes through a Route.
+# Only the static UI is open; the /api the UI calls asks for Basic auth (opencode / OPENCODE_PASSWORD).
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: opencode
+  namespace: {{ .Values.namespace }}
+spec:
+  to:
+    kind: Service
+    name: opencode
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

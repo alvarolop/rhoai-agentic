@@ -80,4 +80,5 @@ Open questions:
 
 Traps (MaaS and IPP `rhoai-3.5` branches):
 - External models only work in the **default tenant** (`models-as-a-service`), not in `maas-keycloak`.
+- **RHOAI 3.6:** `path` and `targetModel` are only applied when the tenant has `MaasTenantConfig.spec.apiTranslation.enabled: true` (default off). Without it the gateway sends `/v1/chat/completions` with `"model": "<name>"` and AI Studio answers 404.
 - Use `inference.opendatahub.io` `ExternalProvider` + `ExternalModel`, not the `maas.opendatahub.io` `ExternalModel` of the MaaS install guide. Only the former takes a `path` (AI Studio needs `/v1beta/openai/chat/completions`), and `MaaSModelRef` reads it first; the MaaS one is legacy and gets migrated with `/v1/chat/completions`.

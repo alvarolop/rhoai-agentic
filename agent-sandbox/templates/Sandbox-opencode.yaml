@@ -1,5 +1,5 @@
 ---
-# OpenCode server and web UI on 4096 (user "opencode", password OPENCODE_PASSWORD). No Route: reach it with oc port-forward.
+# OpenCode server and web UI on 4096, exposed by Route-opencode.yaml
 apiVersion: agents.x-k8s.io/v1beta1
 kind: Sandbox
 metadata:
