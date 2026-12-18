@@ -118,7 +118,7 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 
 ## Our install: `06-openshell` (checked 2026-12-17)
 
-Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, PostgreSQL, realm `openshell`) plus the gateway and dashboard charts with [`values-gateway.yaml`](../06-openshell/values-gateway.yaml) and [`values-dashboard.yaml`](../06-openshell/values-dashboard.yaml). Traps on the way:
+Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, PostgreSQL, realm `openshell`; the sandboxes go to `rhoai-agents` with `server.sandboxNamespace`) plus the gateway and dashboard charts with [`values-gateway.yaml`](../06-openshell/values-gateway.yaml) and [`values-dashboard.yaml`](../06-openshell/values-dashboard.yaml). Traps on the way:
 
 - **Argo CD and the gateway chart:** the encryption key Secret is generated with `lookup` + `randBytes`, so every render makes a new one and the stored credentials die. Create it once (`server.credentialStorage.existingSecret`, key `key-encryption-key`, `openssl rand -base64 32`). Also set `agentSandbox.preflight.enabled: false`.
 - **RuntimeClass admission:** with `defaultRuntimeClassName: kata`, sandbox creation fails with `RuntimeClass 'kata': external resource not admitted by required labels` until the RuntimeClass carries `openshell.ai/sandbox-attachable=true` and `openshell.ai/sandbox-attachable-workspace=default`. OSC owns it, so `auto-install.sh` labels it.

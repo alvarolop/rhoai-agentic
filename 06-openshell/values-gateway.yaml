@@ -41,7 +41,8 @@ agentSandbox:
     enabled: false
 
 server:
-  sandboxNamespace: rhoai-openshell
+  # Agents live with the other agents (created by 04-mcp-server); this chart adds its Role, ServiceAccount and NetworkPolicy there
+  sandboxNamespace: rhoai-agents
   # Every sandbox pod runs in its own Kata VM (01-kata)
   defaultRuntimeClassName: kata
   externalDbSecret: openshell-db

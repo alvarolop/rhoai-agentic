@@ -18,7 +18,7 @@ echo "🐚 Setup"
 echo "🔬 Checks"
 openshell status 2>/dev/null | grep -q 'Status: Connected' && ok "CLI connected to the gateway" || bad "CLI cannot reach the gateway"
 
-[[ $(oc get pod default--opencode -n $NS -o jsonpath='{.spec.runtimeClassName}') == kata ]] && ok "sandbox pod runs with runtimeClass kata" || bad "sandbox pod is not on kata"
+[[ $(oc get pod default--opencode -n rhoai-agents -o jsonpath='{.spec.runtimeClassName}') == kata ]] && ok "sandbox pod runs with runtimeClass kata" || bad "sandbox pod is not on kata"
 
 openshell sandbox exec opencode -- sh -c 'case "$OPENAI_API_KEY$GEMINI_API_KEY" in openshell:resolve:*openshell:resolve:*) echo placeholder;; esac' 2>/dev/null | grep -q placeholder \
     && ok "the sandbox only sees credential placeholders" || bad "the sandbox sees a real key"

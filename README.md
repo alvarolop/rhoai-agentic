@@ -18,7 +18,7 @@ Demos and GitOps-friendly configuration for the agentic capabilities of Red Hat 
 | 03 | [`03-mcp-gateway`](03-mcp-gateway) | MCP gateway with Keycloak login and per-tool access by group | [`testing/03-mcp-gateway`](testing/03-mcp-gateway) | [003](docs/003-mcp-on-openshift.md) |
 | 04 | [`04-mcp-server`](04-mcp-server) | OpenShift MCP server, read-only, registered in the gateway | the 03 test | [003](docs/003-mcp-on-openshift.md) |
 | 05 | [`05-agent-sandbox`](05-agent-sandbox) | OpenCode in a Kata `Sandbox` (project `rhoai-agents`), shown in AI hub > Agents | [`testing/05-agent-sandbox`](testing/05-agent-sandbox) | [001](docs/001-openshell-on-openshift.md#how-agents-get-created-affects-the-chart-design) |
-| 06 | [`06-openshell`](06-openshell) | OpenShell gateway and dashboard (project `rhoai-openshell`), sandboxes in Kata. The test also creates the demo sandbox | [`testing/06-openshell`](testing/06-openshell) | [001](docs/001-openshell-on-openshift.md#our-install-06-openshell-checked-2026-12-17) |
+| 06 | [`06-openshell`](06-openshell) | OpenShell gateway and dashboard (project `rhoai-openshell`); its agents run in Kata in `rhoai-agents`, next to the plain one. The test also creates the demo agent | [`testing/06-openshell`](testing/06-openshell) | [001](docs/001-openshell-on-openshift.md#our-install-06-openshell-checked-2026-12-17) |
 
 Before running it:
 - Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY` and `DEMO_USERS_PASSWORD`.
