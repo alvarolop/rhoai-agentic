@@ -2,7 +2,7 @@
 clusterDomain: ""
 
 # Secret "opencode" (MAAS_API_KEY, OPENCODE_PASSWORD) is created by auto-install.sh, not by this chart
-namespace: rhoai-agents   # created by 04-mcp-server
+namespace: rhoai-agents   # created by auto-install.sh (ns-rhoai-agents.yaml)
 
 opencode:
   image: ghcr.io/anomalyco/opencode:2.6.1

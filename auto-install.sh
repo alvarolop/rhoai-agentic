@@ -68,6 +68,10 @@ fi
 
 CLUSTER_DOMAIN=$(oc get ingresses.config cluster -o jsonpath='{.spec.domain}')
 
+# Every agent and MCP server goes here, whatever the toggles say
+echo -e "\n🏠 Create the namespace rhoai-agents"
+oc apply -f ns-rhoai-agents.yaml
+
 
 echo -e "\n📦 ======================"
 echo -e "📦 =   Kata (AWS VMs)    ="
@@ -203,7 +207,6 @@ echo -e "🤖 ======================\n"
 if [[ "$INSTALL_AGENT_SANDBOX" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
 
     echo -e "1️⃣ Create the OpenCode secret: a MaaS API key (90 days) and the web UI password"
-    oc create namespace rhoai-agents --dry-run=client -o yaml | oc apply -f -
     if oc get secret opencode -n rhoai-agents &> /dev/null; then
         echo -e "\t✅ Already there. Delete it and rerun to get a new key"
     else
@@ -255,13 +258,15 @@ if [[ "$INSTALL_OPENSHELL" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
         oc create secret generic openshell-kek -n rhoai-openshell --from-literal=key-encryption-key="$(openssl rand -base64 32)"
     fi
     if ! oc get secret openshell-realm -n keycloak &> /dev/null; then
-        DASHBOARD_CLIENT_SECRET=$(openssl rand -hex 24)
         oc create secret generic openshell-realm -n keycloak \
-            --from-literal=dashboard-client-secret="$DASHBOARD_CLIENT_SECRET" \
+            --from-literal=dashboard-client-secret="$(openssl rand -hex 24)" \
             --from-literal=automation-client-secret="$(openssl rand -hex 24)" \
             --from-literal=users-password="$DEMO_USERS_PASSWORD"
+    fi
+    # Separate check: the realm Secret outlives a deleted rhoai-openshell, so take the client secret from it
+    if ! oc get secret openshell-dashboard-oidc -n rhoai-openshell &> /dev/null; then
         oc create secret generic openshell-dashboard-oidc -n rhoai-openshell \
-            --from-literal=client-secret="$DASHBOARD_CLIENT_SECRET" \
+            --from-literal=client-secret="$(oc get secret openshell-realm -n keycloak -o jsonpath='{.data.dashboard-client-secret}' | base64 -d)" \
             --from-literal=cookie-secret="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
     fi
 

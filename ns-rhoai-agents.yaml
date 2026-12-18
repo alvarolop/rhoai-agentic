@@ -1,0 +1,12 @@
+---
+# Shared by every agent of the demo and the MCP servers they use. auto-install.sh always creates it, first;
+# the charts assume it exists. A Data Science project, so the agents show up in the RHOAI dashboard.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rhoai-agents
+  annotations:
+    openshift.io/display-name: RHOAI - Agents
+    openshift.io/description: Agents in Kata sandboxes and the MCP servers they use
+  labels:
+    opendatahub.io/dashboard: 'true'

@@ -11,10 +11,8 @@ gemini:
 # One external model per entry. name: what clients send in "model" (and the MaaS URL /<namespace>/<name>/v1/...);
 # targetModel: the AI Studio model id. Model choice: docs/005-gemini-models.md
 models:
-  - name: gemini-flash-lite    # everyday: 15 RPM, 500 requests/day
+  - name: gemini-flash-lite    # 15 RPM, 500 requests/day. No 20/day models: always out of quota or "high demand"
     targetModel: gemini-3.5-flash-lite
-  - name: gemini-hydrogen      # demo runs only: 20 requests/day
-    targetModel: gemini-4-hydrogen
 
 # MaaSAuthPolicy + MaaSSubscription named "agents" with every model above
 access:

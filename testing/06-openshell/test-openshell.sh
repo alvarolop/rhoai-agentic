@@ -1,7 +1,7 @@
 #!/bin/bash
 # Creates the demo agent "opencode" with 06-openshell/new-agent.sh (only once), then checks it:
 # Kata, credential placeholders, OpenCode answers, serve is up, a request to GitHub is denied and logged.
-# Needs: oc (logged in), curl, jq, .env, and the openshell CLI 0.1.3 (same version as the gateway chart):
+# Needs: oc (logged in), curl, jq, and the openshell CLI 0.1.3 (same version as the gateway chart):
 #   https://github.com/NVIDIA/OpenShell/releases/tag/v0.1.3
 
 set -uo pipefail
@@ -20,11 +20,11 @@ openshell status 2>/dev/null | grep -q 'Status: Connected' && ok "CLI connected 
 
 [[ $(oc get pod default--opencode -n rhoai-agents -o jsonpath='{.spec.runtimeClassName}') == kata ]] && ok "sandbox pod runs with runtimeClass kata" || bad "sandbox pod is not on kata"
 
-openshell sandbox exec opencode -- sh -c 'case "$OPENAI_API_KEY$GEMINI_API_KEY" in openshell:resolve:*openshell:resolve:*) echo placeholder;; esac' 2>/dev/null | grep -q placeholder \
+openshell sandbox exec opencode -- sh -c 'case "$OPENAI_API_KEY" in openshell:resolve:*) echo placeholder;; esac' 2>/dev/null | grep -q placeholder \
     && ok "the sandbox only sees credential placeholders" || bad "the sandbox sees a real key"
 
 OUT=$(openshell sandbox exec opencode -- sh -c 'cd /tmp && timeout 120 opencode run --standalone "Reply with exactly: OK" </dev/null 2>&1')
-[[ $OUT == *OK* ]] && ok "OpenCode answers through its model provider" || bad "OpenCode did not answer: ${OUT: -200}"
+[[ $OUT == *OK* ]] && ok "OpenCode answers through MaaS" || bad "OpenCode did not answer: ${OUT: -200}"
 
 openshell sandbox exec opencode -- node -e 'fetch("http://127.0.0.1:4096/doc").then(r=>console.log(r.status))' 2>/dev/null | grep -q 200 \
     && ok "opencode serve is up on port 4096" || bad "opencode serve does not answer"

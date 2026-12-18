@@ -3,7 +3,7 @@
 # tool-calling request. Needs: oc (logged in), curl, jq. See docs/005-gemini-models.md.
 #
 #   testing/02-agent-models/test-models.sh                     # every model of the subscription
-#   testing/02-agent-models/test-models.sh gemini-flash-lite   # only this one (saves the 20/day of gemini-hydrogen)
+#   testing/02-agent-models/test-models.sh gemini-flash-lite   # only this one
 
 set -uo pipefail
 
