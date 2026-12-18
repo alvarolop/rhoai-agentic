@@ -1,5 +1,5 @@
 apiVersion: v2
 name: mcp-gateway
-description: RHCL MCP gateway with Keycloak login and per-tool access, fronting the OpenShift MCP server
+description: RHCL MCP gateway with Keycloak login and per-tool access; MCP servers register in it (04-mcp-server)
 type: application
 version: 0.1.0

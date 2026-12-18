@@ -1,6 +1,6 @@
 #!/bin/bash
 # Opens a sandbox's web UI on this machine until you press Ctrl+C.
-#   ./05-openshell/connect.sh [sandbox] [namespace]     defaults: opencode rhoai-openshell (PORT=4096)
+#   ./06-openshell/connect.sh [sandbox] [namespace]     defaults: opencode rhoai-openshell (PORT=4096)
 # The tunnel goes through the OpenShell gateway Route, not a port-forward (Kata pods cannot be port-forwarded).
 # For an OpenCode sandbox it also prints a one-time pairing link (OpenCode asks for it in a new browser).
 # Needs: oc (logged in) and the openshell CLI 0.1.3. Works for any local user: it registers the gateway if needed.

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: mcp-server
+description: OpenShift MCP server (RHOAI MCP catalog), read-only, registered in the MCP gateway of 03-mcp-gateway
+type: application
+version: 0.1.0

@@ -1,0 +1,11 @@
+# OpenShift MCP server from the RHOAI MCP catalog (com.redhat/openshift-mcp-server)
+server:
+  namespace: mcp-demo
+  name: openshift
+  image: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9:1.1
+
+# The only tools the server enables. Keep in step with tools in 03-mcp-gateway/values.yaml, which says who may call each one.
+tools:
+  - pods_list_in_namespace
+  - pods_get
+  - pods_log

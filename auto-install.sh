@@ -8,7 +8,8 @@ set -e
 
 INSTALL_KATA=true           # Kata on the AWS workers (drains and reboots each worker once)
 INSTALL_AGENT_MODELS=true   # Gemini as MaaS external models (needs GEMINI_API_KEY in .env)
-INSTALL_MCP_GATEWAY=true    # MCP gateway + OpenShift MCP server (needs DEMO_USERS_PASSWORD in .env)
+INSTALL_MCP_GATEWAY=true    # MCP gateway with Keycloak login and per-tool access (needs DEMO_USERS_PASSWORD in .env)
+INSTALL_MCP_SERVER=true     # OpenShift MCP server, registered in the MCP gateway
 INSTALL_AGENT_SANDBOX=true  # OpenCode in a Kata sandbox, using Gemini through MaaS
 INSTALL_OPENSHELL=true      # OpenShell gateway and dashboard, sandboxes in Kata (needs DEMO_USERS_PASSWORD in .env)
 ARGOCD_NAMESPACE=openshift-gitops
@@ -52,6 +53,7 @@ echo -e "FEATURE TOGGLES & CONFIG:"
 echo -e " * INSTALL_KATA: $INSTALL_KATA"
 echo -e " * INSTALL_AGENT_MODELS: $INSTALL_AGENT_MODELS"
 echo -e " * INSTALL_MCP_GATEWAY: $INSTALL_MCP_GATEWAY"
+echo -e " * INSTALL_MCP_SERVER: $INSTALL_MCP_SERVER"
 echo -e " * INSTALL_AGENT_SANDBOX: $INSTALL_AGENT_SANDBOX"
 echo -e " * INSTALL_OPENSHELL: $INSTALL_OPENSHELL"
 echo -e "====================\n"
@@ -178,6 +180,19 @@ if [[ "$INSTALL_MCP_GATEWAY" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
     wait_for_application mcp-gateway
 else
     echo "⏭️  Skip installation of the MCP gateway..."
+fi
+
+
+echo -e "\n🔌 ======================"
+echo -e "🔌 =     MCP server      ="
+echo -e "🔌 ======================\n"
+
+if [[ "$INSTALL_MCP_SERVER" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
+    echo -e "🚀 Trigger the ArgoCD application of the OpenShift MCP server"
+    oc apply -f application-mcp-server.yaml
+    wait_for_application mcp-server
+else
+    echo "⏭️  Skip installation of the MCP server..."
 fi
 
 

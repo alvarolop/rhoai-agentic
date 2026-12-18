@@ -15,9 +15,10 @@ Demos and GitOps-friendly configuration for the agentic capabilities of Red Hat 
 |---|---|---|---|---|
 | 01 | [`01-kata`](01-kata) | Kata on the AWS workers: EC2 nested virtualization plus the `KataConfig` | `oc get runtimeclass kata` | [001](docs/001-openshell-on-openshift.md#kata-openshift-sandboxed-containers) |
 | 02 | [`02-agent-models`](02-agent-models) | Gemini (AI Studio) as MaaS external models, subscription `agents` | [`testing/02-agent-models`](testing/02-agent-models) | [005](docs/005-gemini-models.md) |
-| 03 | [`03-mcp-gateway`](03-mcp-gateway) | MCP gateway with Keycloak, and the OpenShift MCP server with one tool per group | [`testing/03-mcp-gateway`](testing/03-mcp-gateway) | [003](docs/003-mcp-on-openshift.md) |
-| 04 | [`04-agent-sandbox`](04-agent-sandbox) | OpenCode in a Kata `Sandbox` (project `rhoai-agents`), shown in AI hub > Agents | [`testing/04-agent-sandbox`](testing/04-agent-sandbox) | [001](docs/001-openshell-on-openshift.md#how-agents-get-created-affects-the-chart-design) |
-| 05 | [`05-openshell`](05-openshell) | OpenShell gateway and dashboard (project `rhoai-openshell`), sandboxes in Kata. The test also creates the demo sandbox | [`testing/05-openshell`](testing/05-openshell) | [001](docs/001-openshell-on-openshift.md#our-install-05-openshell-checked-2026-12-17) |
+| 03 | [`03-mcp-gateway`](03-mcp-gateway) | MCP gateway with Keycloak login and per-tool access by group | [`testing/03-mcp-gateway`](testing/03-mcp-gateway) | [003](docs/003-mcp-on-openshift.md) |
+| 04 | [`04-mcp-server`](04-mcp-server) | OpenShift MCP server, read-only, registered in the gateway | the 03 test | [003](docs/003-mcp-on-openshift.md) |
+| 05 | [`05-agent-sandbox`](05-agent-sandbox) | OpenCode in a Kata `Sandbox` (project `rhoai-agents`), shown in AI hub > Agents | [`testing/05-agent-sandbox`](testing/05-agent-sandbox) | [001](docs/001-openshell-on-openshift.md#how-agents-get-created-affects-the-chart-design) |
+| 06 | [`06-openshell`](06-openshell) | OpenShell gateway and dashboard (project `rhoai-openshell`), sandboxes in Kata. The test also creates the demo sandbox | [`testing/06-openshell`](testing/06-openshell) | [001](docs/001-openshell-on-openshift.md#our-install-06-openshell-checked-2026-12-17) |
 
 Before running it:
 - Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY` and `DEMO_USERS_PASSWORD`.
@@ -32,11 +33,11 @@ Each chapter builds on the one before. Run its test first: it also leaves the de
 1. **Models as a service.** Gemini behind MaaS, with an API key per subscription. `testing/02-agent-models/test-models.sh`
 2. **Tools by group.** The same MCP endpoint gives `mcp-user` two tools and `mcp-operator` three. `testing/03-mcp-gateway/test-mcp-gateway.sh`
 3. **An agent in a VM.** OpenCode runs in a Kata `Sandbox` and appears in AI hub > Agents. Open its Route, ask for some code, and watch it write and run it.
-4. **A governed agent.** The same OpenCode under OpenShell (`testing/05-openshell/test-openshell.sh`):
+4. **A governed agent.** The same OpenCode under OpenShell (`testing/06-openshell/test-openshell.sh`):
    - It only sees placeholders for its model keys; the supervisor injects the real ones, and only for the `opencode` binary. For now it calls Gemini directly instead of through MaaS ([why](docs/005-gemini-models.md)).
    - Ask it to fetch any website: the request is denied.
    - See every allow and deny with `openshell logs opencode --source sandbox`, or in the OpenShell dashboard (`agent-admin`).
-   - It runs for good (`opencode serve`, restarted if it dies). Open its web UI with `./05-openshell/connect.sh` (tunnel plus OpenCode pairing link; Ctrl+C closes it).
+   - It runs for good (`opencode serve`, restarted if it dies). Open its web UI with `./06-openshell/connect.sh` (tunnel plus OpenCode pairing link; Ctrl+C closes it).
 
 ## Architecture
 

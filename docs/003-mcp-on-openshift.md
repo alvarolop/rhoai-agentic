@@ -58,9 +58,9 @@ spec:
   - otherwise use RFC 8693 token exchange in `config.toml` (`[token_exchange] strategy = "rfc8693"`).
 - Use `denied_resources` in `config.toml` to hide Secrets, ConfigMaps and RBAC objects from the agent.
 
-## Our demo: `03-mcp-gateway/` (working 2026-12-17, RHOAI 3.6 + RHCL 1.5.2)
+## Our demo: `03-mcp-gateway/` and `04-mcp-server/` (working 2026-12-17, RHOAI 3.6 + RHCL 1.5.2)
 
-`INSTALL_MCP_GATEWAY` in `auto-install.sh`; test with `testing/03-mcp-gateway/test-mcp-gateway.sh`.
+`INSTALL_MCP_GATEWAY` (gateway, realm, AuthPolicies) and `INSTALL_MCP_SERVER` (the `MCPServer`) in `auto-install.sh`; test with `testing/03-mcp-gateway/test-mcp-gateway.sh`.
 
 - **Shape:** Gateway `mcp-gateway` in `openshift-ingress` (listeners `mcp` and `mcps` on HTTP 8080, ClusterIP service, edge Route `mcp.<apps domain>`), `MCPGatewayExtension` in `mcp-system`, Keycloak realm `mcp` in the rhoai-gitops Keycloak, OpenShift MCP server from the catalog as `MCPServer` `mcp-demo/openshift` with `spec.gateway.provider: kuadrant`.
 - **Access:** group `mcp-users` gets `pods_list_in_namespace` and `pods_get`; `mcp-operators` also gets `pods_log`. Users `mcp-user` and `mcp-operator`, password `DEMO_USERS_PASSWORD` in `.env`. The server's ServiceAccount only has `view` on `mcp-demo`.

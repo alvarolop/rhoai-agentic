@@ -12,13 +12,12 @@ keycloak:
 # Dev-only: the password travels in the Application. Filled by auto-install.sh from .env.
 usersPassword: ""
 
-# OpenShift MCP server from the RHOAI MCP catalog (com.redhat/openshift-mcp-server)
+# The MCPServer of 04-mcp-server: its tool roles live in a Keycloak client named after its registration
 server:
   namespace: mcp-demo
   name: openshift
-  image: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9:1.1
 
-# Per-tool access, enforced by the gateway. Every tool listed here is the only one the server enables.
+# Per-tool access, enforced by the gateway. Keep in step with tools in 04-mcp-server/values.yaml.
 tools:
   everyone:    # group mcp-users
     - pods_list_in_namespace

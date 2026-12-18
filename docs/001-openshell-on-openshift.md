@@ -14,7 +14,7 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 | CLI | matches the gateway chart (`0.1.3`) | `0.1.7` | — |
 
 - ODH published about 24 `vX.Y.Z-rhaiv.N` builds between 2026-11-03 and 2026-12-10. Z-streams move weekly, so never use `odh-stable` or a floating tag.
-- **The digests in `deploy/rhoai/config-examples/config.example-rhoai-3.6-postgresql-keycloak.json` do not exist in `registry.redhat.io`** (`manifest unknown`, 2026-12-17). Pin the digests of the published `v3.6.0` tags instead (`skopeo inspect --raw docker://registry.redhat.io/rhoai/odh-openshell-gateway-rhel9:v3.6.0 | sha256sum`); [`values-gateway.yaml`](../05-openshell/values-gateway.yaml) has them. A copy of the example is in [helm-chart-backup](helm-chart-backup/).
+- **The digests in `deploy/rhoai/config-examples/config.example-rhoai-3.6-postgresql-keycloak.json` do not exist in `registry.redhat.io`** (`manifest unknown`, 2026-12-17). Pin the digests of the published `v3.6.0` tags instead (`skopeo inspect --raw docker://registry.redhat.io/rhoai/odh-openshell-gateway-rhel9:v3.6.0 | sha256sum`); [`values-gateway.yaml`](../06-openshell/values-gateway.yaml) has them. A copy of the example is in [helm-chart-backup](helm-chart-backup/).
 - `deploy/rhoai/install.py` is an interim installer "until an OpenShift Operator deploys OpenShell". It first ships with 3.6 GA. Its README also documents the plain Helm path (gateway values plus dashboard values), which is the one that fits Argo CD.
 
 ## Prerequisites on the cluster
@@ -34,7 +34,7 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 - A sandbox is created with `openshell sandbox create --from <image> --provider <p> --policy <file>`, or with the Python SDK (`uv add openshell`), through the gateway's gRPC API. The gateway then creates the Agent Sandbox CR and the pods: one workload pod plus one supervisor pod.
 - So an agent is **not** a manifest we can `oc apply`. Declaring agents in Git needs something that calls the gateway, such as a Job or an Argo CD hook running the CLI with a gateway token. Writing `Sandbox` CRs directly would bypass the gateway, its policy and its audit.
 - Profiles and providers are also created through the API: `openshell profile import`, then `openshell provider create`.
-- **The dashboard (AI hub > Agents) only lists OpenShell sandboxes:** agent-ops BFF keeps `Sandbox`es labelled `openshell.ai/managed-by=openshell` (upstream `odh-dashboard` `packages/agent-ops/bff/internal/integrations/agents/metadata.go`). It shows `openshift.io/display-name` and `openshift.io/description`. Our plain `Sandbox` for OpenCode (`04-agent-sandbox/`) carries that label to show up there.
+- **The dashboard (AI hub > Agents) only lists OpenShell sandboxes:** agent-ops BFF keeps `Sandbox`es labelled `openshell.ai/managed-by=openshell` (upstream `odh-dashboard` `packages/agent-ops/bff/internal/integrations/agents/metadata.go`). It shows `openshift.io/display-name` and `openshift.io/description`. Our plain `Sandbox` for OpenCode (`05-agent-sandbox/`) carries that label to show up there.
 - **Use the AIPCC harness images instead of bring-your-own-container.** The OpenShell team says to start from the images they build for each harness; the generic sandbox image only has some default binaries. Shared by a colleague in September 2026, still published as of 2026-12-09 (rebuilt together, pin the tag):
 
   | Harness | Image | Latest tag (2026-12-09) |
@@ -116,9 +116,9 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
 - Every allow or deny is an OCSF event: `openshell logs <sandbox> --source sandbox`.
 - `demos/mlflow-openshell-tracing` in agent-ops sends agent traces to MLflow on RHOAI.
 
-## Our install: `05-openshell` (checked 2026-12-17)
+## Our install: `06-openshell` (checked 2026-12-17)
 
-Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, PostgreSQL, realm `openshell`) plus the gateway and dashboard charts with [`values-gateway.yaml`](../05-openshell/values-gateway.yaml) and [`values-dashboard.yaml`](../05-openshell/values-dashboard.yaml). Traps on the way:
+Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, PostgreSQL, realm `openshell`) plus the gateway and dashboard charts with [`values-gateway.yaml`](../06-openshell/values-gateway.yaml) and [`values-dashboard.yaml`](../06-openshell/values-dashboard.yaml). Traps on the way:
 
 - **Argo CD and the gateway chart:** the encryption key Secret is generated with `lookup` + `randBytes`, so every render makes a new one and the stored credentials die. Create it once (`server.credentialStorage.existingSecret`, key `key-encryption-key`, `openssl rand -base64 32`). Also set `agentSandbox.preflight.enabled: false`.
 - **RuntimeClass admission:** with `defaultRuntimeClassName: kata`, sandbox creation fails with `RuntimeClass 'kata': external resource not admitted by required labels` until the RuntimeClass carries `openshell.ai/sandbox-attachable=true` and `openshell.ai/sandbox-attachable-workspace=default`. OSC owns it, so `auto-install.sh` labels it.
@@ -131,7 +131,7 @@ Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, Pos
   - if the process dies, it restarts in about 15 s and keeps the workspace;
   - a cluster shutdown leaves the sandbox `Stopped`, and `openshell sandbox start` brings it back with its disk;
   - a pod deleted or replaced from outside ends in `Error` (the gateway logs `workload generation changed; suspending stale boundary`). `start` and `stop` both refuse it, so the only way out is to delete and recreate it.
-- **Opening a sandbox port** ([`connect.sh`](../05-openshell/connect.sh) does all of this):
+- **Opening a sandbox port** ([`connect.sh`](../06-openshell/connect.sh) does all of this):
   - `--expose 4096` publishes it at `<workspace>--<sandbox>.openshell.localhost`, which does not resolve outside. A public URL needs a wildcard SAN on the gateway certificate, DNS and a wildcard Route.
   - `openshell forward start 4096 <sandbox>` opens it on `127.0.0.1:4096`, through the gateway Route. Same port number on both sides. The CLI leaves its ssh child detached, so kill the whole process group to close it.
   - OpenCode 2.4.3's web UI asks a new browser for a one-time pairing link (5 minutes): `opencode pair --url http://127.0.0.1:4096` inside the sandbox. Run the server as `opencode serve --service …`: without `--service`, `pair` starts a second hidden server and its links fail with "expired or already used".
