@@ -49,6 +49,7 @@ Say it this way in a customer demo: OpenShell is a preview; Kata and the separat
 - So an agent is **not** a manifest we can `oc apply`. Declaring agents in Git needs something that calls the gateway, such as a Job or an Argo CD hook running the CLI with a gateway token. Writing `Sandbox` CRs directly would bypass the gateway, its policy and its audit. We create ours with [`new-agent.sh`](../06-openshell/new-agent.sh).
 - Profiles and providers are also created through the API: `openshell profile import`, then `openshell provider create`.
 - **The dashboard (AI hub > Agents) only lists OpenShell sandboxes:** agent-ops BFF keeps `Sandbox`es labelled `openshell.ai/managed-by=openshell` (upstream `odh-dashboard` `packages/agent-ops/bff/internal/integrations/agents/metadata.go`). It shows `openshift.io/display-name` and `openshift.io/description`. Our plain `Sandbox` for OpenCode (`05-agent-sandbox/`) carries that label to show up there.
+- **Changing a plain `Sandbox` does not roll its pod** (Agent Sandbox 0.9): after a new image or args, delete the pod and the controller recreates it from the new template.
 - **Use the AIPCC harness images instead of bring-your-own-container.** The OpenShell team says to start from the images they build for each harness; the generic sandbox image only has some default binaries. Shared by a colleague in September 2026, still published as of 2026-12-09 (rebuilt together, pin the tag):
 
   | Harness | Image | Latest tag (2026-12-09) |
