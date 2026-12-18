@@ -9,32 +9,15 @@
 
 set -uo pipefail
 
-NS=rhoai-openshell; GW=rhoai-openshell; FAILS=0
+NS=rhoai-openshell; FAILS=0
 DIR=$(cd "$(dirname "$0")/../../05-openshell/sandbox" && pwd)
 ok()  { echo "  ✅ $*"; }
 bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
 oc whoami &> /dev/null || { echo "❌ You are not logged in. Please log in and run the script again." >&2; exit 1; }
-command -v openshell &> /dev/null || { echo "❌ No openshell CLI. Get v0.1.3 from the link at the top of this script." >&2; exit 1; }
-
-DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
-MAAS_HOST=maas.$DOMAIN
-# Client credentials: the CLI logs in as the service account, no browser
-export OPENSHELL_OIDC_CLIENT_SECRET=$(oc get secret openshell-realm -n keycloak -o jsonpath='{.data.automation-client-secret}' | base64 -d)
-export OPENSHELL_GATEWAY=$GW
-
 echo "🐚 Setup"
-if ! openshell gateway list 2>/dev/null | grep -qw "$GW"; then
-    openshell gateway add --name $GW \
-        --oidc-issuer https://keycloak-ingress-keycloak.$DOMAIN/realms/openshell \
-        --oidc-client-id openshell-automation --oidc-audience openshell-api-$NS \
-        https://gateway-$NS.$DOMAIN:443
-fi
-# Client credentials get no refresh token: log in again on every run
-openshell gateway login $GW > /dev/null
-# The gateway Route passes TLS through to a certificate signed by the chart's own CA
-CA_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/openshell/gateways/$GW/mtls
-mkdir -p "$CA_DIR" && oc get secret openshell-client-tls -n $NS -o jsonpath='{.data.ca\.crt}' | base64 -d > "$CA_DIR/ca.crt"
+. "$DIR/../cli-login.sh"
+MAAS_HOST=maas.$DOMAIN
 
 if ! openshell profile list 2>/dev/null | grep -qw maas-openai; then
     sed "s/maas.example.com/$MAAS_HOST/" "$DIR/provider-maas.yaml" > "$CA_DIR/../provider-maas.yaml"
