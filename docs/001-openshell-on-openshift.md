@@ -4,6 +4,20 @@
 
 Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.github.io/agent-ops/wayfinder/#openshell), [opendatahub-io/agent-ops](https://github.com/opendatahub-io/agent-ops) (guides), [opendatahub-io/openshell](https://github.com/opendatahub-io/openshell) (`deploy/rhoai`, the midstream) and [agent-ops PR #15](https://github.com/opendatahub-io/agent-ops/pull/15) (Keycloak guides, still open).
 
+## Support status (RHOAI 3.6, checked 2026-12-18)
+
+OpenShell is **Technology Preview**: no production SLA ([install chapter](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-install_and_enable_openshell)). The OpenShift AI Operator does not manage it; the installer deploys it as two Helm releases, gateway and dashboard, in one namespace ([topology](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-openshell_deployment_topology)). Where our demo stands:
+
+| Piece | Status |
+|---|---|
+| OpenShell 0.1.3, `registry.redhat.io` images | Technology Preview, as RHOAI 3.6 ships it |
+| Installed by Argo CD from the same charts, not by the installer | Same Helm releases; the RHOAI docs only describe the installer |
+| Sandboxes in Kata | **Experimental** per the RHOAI docs, which point to the ODH guide ([agent-ops `openshell-with-osc.md`](https://github.com/opendatahub-io/agent-ops/blob/v0.1.3/guides/openshell-with-osc.md)) |
+| Sandboxes in `rhoai-agents`, away from the gateway | Only in the upstream docs (shared workspace mode, `server.sandboxNamespace`); the RHOAI docs do not cover it |
+| Agent Sandbox Operator, OpenShift sandboxed containers | Separate products with their own support |
+
+Say it this way in a customer demo: OpenShell is a preview; Kata and the separate agent namespace are our choices, backed by the ODH and upstream docs.
+
 ## Versions: pin everything
 
 | What | RHOAI 3.6 | agent-ops guides | Latest ODH build |
