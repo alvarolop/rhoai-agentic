@@ -24,7 +24,7 @@ spec:
         source:
           type: ConfigMap
           configMap:
-            name: openshift-mcp-server-config
+            name: mcp-openshift-config
   runtime:
     security:
       serviceAccountName: mcp-viewer

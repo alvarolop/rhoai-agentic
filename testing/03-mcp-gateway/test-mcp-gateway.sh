@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." && [[ -f .env ]] && { set -a; source .env; set +a; }
 
-NS=rhoai-agents; SERVER=openshift; FAILS=0
+NS=rhoai-agents; SERVER=mcp-openshift; PREFIX=openshift; FAILS=0
 ok()  { echo "  ✅ $*"; }
 bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
@@ -60,8 +60,8 @@ LIST='{"namespace":"'$NS'"}'; LOG='{"namespace":"'$NS'","name":"'$POD'","tail":3
 for U in mcp-user mcp-operator; do
     echo "== $U"
     T=$(token "$U"); [[ -n "$T" ]] || { bad "no token from Keycloak"; continue; }
-    expect "${SERVER}_pods_list_in_namespace" "$T" "${SERVER}_pods_list_in_namespace" "$LIST" yes
-    expect "${SERVER}_pods_log" "$T" "${SERVER}_pods_log" "$LOG" "$([[ $U == mcp-operator ]] && echo yes || echo no)"
+    expect "${PREFIX}_pods_list_in_namespace" "$T" "${PREFIX}_pods_list_in_namespace" "$LIST" yes
+    expect "${PREFIX}_pods_log" "$T" "${PREFIX}_pods_log" "$LOG" "$([[ $U == mcp-operator ]] && echo yes || echo no)"
 done
 
 [[ $FAILS -eq 0 ]] && echo "🎊 All good" || { echo "❌ $FAILS failures"; exit 1; }

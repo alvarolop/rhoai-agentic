@@ -9,4 +9,5 @@ data:
   extension-name: mcp-gateway
   extension-namespace: mcp-system
   section-name: mcps
-  prefix: {{ .Values.server.name }}_
+  # Tools keep the short prefix: openshift_pods_get, not mcp-openshift_pods_get
+  prefix: {{ trimPrefix "mcp-" .Values.server.name }}_

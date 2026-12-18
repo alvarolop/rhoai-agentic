@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: openshift-mcp-server-config
+  name: mcp-openshift-config
   namespace: {{ .Values.server.namespace }}
 data:
   config.toml: |
