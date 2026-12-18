@@ -33,11 +33,12 @@ Each chapter builds on the one before. Run its test first: it also leaves the de
 1. **Models as a service.** Gemini behind MaaS, with an API key per subscription. `testing/02-agent-models/test-models.sh`
 2. **Tools by group.** The same MCP endpoint gives `mcp-user` two tools and `mcp-operator` three. `testing/03-mcp-gateway/test-mcp-gateway.sh`
 3. **An agent in a VM.** OpenCode runs in a Kata `Sandbox` and appears in AI hub > Agents. Open its Route, ask for some code, and watch it write and run it.
-4. **A governed agent.** The same OpenCode under OpenShell (`testing/06-openshell/test-openshell.sh`):
+4. **A governed agent.** The same OpenCode under OpenShell, created by [`06-openshell/new-agent.sh`](06-openshell/new-agent.sh) (the test runs it: `testing/06-openshell/test-openshell.sh`):
    - It only sees placeholders for its model keys; the supervisor injects the real ones, and only for the `opencode` binary. For now it calls Gemini directly instead of through MaaS ([why](docs/005-gemini-models.md)).
    - Ask it to fetch any website: the request is denied.
    - See every allow and deny with `openshell logs opencode --source sandbox`, or in the OpenShell dashboard (`agent-admin`).
    - It runs for good (`opencode serve`, restarted if it dies). Open its web UI with `./06-openshell/connect.sh` (tunnel plus OpenCode pairing link; Ctrl+C closes it).
+   - More agents: `./06-openshell/new-agent.sh <name> <port>`, then `PORT=<port> ./06-openshell/connect.sh <name>`. Agents are created through the gateway API, not as manifests.
 
 ## Architecture
 

@@ -1,4 +1,4 @@
-# Sourced by connect.sh and the test: logs the openshell CLI in to the gateway of namespace $NS as the service account
+# Sourced by new-agent.sh, connect.sh and the test: logs the openshell CLI in to the gateway of namespace $NS as the service account
 # openshell-automation (client credentials, no browser), registering the gateway first if this user has not yet.
 # Sets DOMAIN, CA_DIR, OPENSHELL_GATEWAY and OPENSHELL_OIDC_CLIENT_SECRET.
 
