@@ -6,7 +6,7 @@ metadata:
   name: opencode
   namespace: {{ .Values.namespace }}
   # The dashboard (AI hub > Agents) only lists Sandboxes that OpenShell made, by this label
-  # shortcut: we claim to be OpenShell; if OpenShell gets installed, check that its gateway does not reclaim or delete this Sandbox
+  # We claim to be OpenShell; its gateway ignores this Sandbox anyway, since it only acts on ones that also carry its gateway id
   labels:
     openshell.ai/managed-by: openshell
   annotations:

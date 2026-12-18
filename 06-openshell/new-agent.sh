@@ -18,8 +18,10 @@ oc whoami &> /dev/null || { echo "❌ You are not logged in. Please log in and r
 MAAS_HOST=$(oc get route -n openshift-ingress -l gateway.networking.k8s.io/gateway-name=maas-default-gateway -o jsonpath='{.items[0].spec.host}')
 
 if ! openshell profile list 2>/dev/null | grep -qw maas-openai; then
-    sed "s/maas.example.com/$MAAS_HOST/" "$DIR/sandbox/provider-maas.yaml" > "$CA_DIR/../provider-maas.yaml"
-    openshell profile import -f "$CA_DIR/../provider-maas.yaml"
+    PROFILE=$(mktemp --suffix=.yaml)
+    sed "s/maas.example.com/$MAAS_HOST/" "$DIR/sandbox/provider-maas.yaml" > "$PROFILE"
+    openshell profile import -f "$PROFILE"
+    rm -f "$PROFILE"
 fi
 
 if ! openshell provider list 2>/dev/null | grep -qw '^maas'; then

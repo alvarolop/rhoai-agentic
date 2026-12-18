@@ -13,6 +13,7 @@ bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
 echo "🐚 Setup"
 "$DIR/new-agent.sh" opencode 4096 || exit 1
+# Log in again: the token lasts 5 minutes with no refresh, and new-agent.sh may have used most of it
 . "$DIR/cli-login.sh"
 
 echo "🔬 Checks"

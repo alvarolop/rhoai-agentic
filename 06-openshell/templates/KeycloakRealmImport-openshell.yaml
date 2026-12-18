@@ -1,6 +1,6 @@
 ---
 # Clients and roles from the OpenShell RHOAI Keycloak guide (realm roles openshell-admin / openshell-user), plus:
-# - openshell-automation: client credentials with the admin role, so the test and connect.sh can drive the CLI without a browser
+# - openshell-automation: client credentials with the admin role, so new-agent.sh, connect.sh and the test can drive the CLI without a browser
 # - demo users agent-admin and agent-developer
 # The secrets come from Secret "openshell-realm" through placeholders, so they never travel in the Application.
 # shortcut: a KeycloakRealmImport only creates the realm; later changes here are not applied. Delete the realm in Keycloak to re-import.
