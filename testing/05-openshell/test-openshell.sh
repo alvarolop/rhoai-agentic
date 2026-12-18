@@ -43,7 +43,7 @@ if ! openshell sandbox list 2>/dev/null | grep -qw '^opencode'; then
     openshell sandbox create --name opencode --from quay.io/aipcc/base-images/agentic/opencode:2.4.3 \
         --provider maas --policy "$DIR/policy-deny-network.yaml" \
         --env "OPENCODE_CONFIG_CONTENT=$OPENCODE_CONFIG" --env OPENCODE_DISABLE_MODELS_FETCH=1 --env OPENCODE_DISABLE_AUTOUPDATE=1 \
-        --restart-policy always --expose 4096 --no-tty --detach -- opencode serve --hostname 127.0.0.1 --port 4096
+        --restart-policy always --expose 4096 --no-tty --detach -- opencode serve --service --hostname 127.0.0.1 --port 4096
 fi
 # A cluster shutdown ends the pod and OpenShell keeps the sandbox Stopped (workspace kept) until someone starts it
 openshell sandbox list 2>/dev/null | grep -q '^opencode .*Stopped' && openshell sandbox start opencode
