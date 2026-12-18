@@ -2,6 +2,7 @@
 # Sets up the OpenShell demo, then checks it. Each setup step runs only once, so a rerun only checks:
 #   - registers the gateway in the openshell CLI as the admin service account openshell-automation
 #   - creates providers "maas" (a MaaS API key) and "gemini" (GEMINI_API_KEY from .env): stored in the gateway, never in the sandbox
+#   - adds agent-developer to workspace default (agent-admin needs nothing: the admin role covers every workspace)
 #   - creates sandbox "opencode": OpenCode in a Kata VM, no network except those two, running "opencode serve" for good
 # Then: Kata, credential placeholder, OpenCode answers, a request to GitHub is denied and logged.
 # Needs: oc (logged in), curl, jq, .env, and the openshell CLI 0.1.3 (same version as the gateway chart):
@@ -41,6 +42,16 @@ fi
 if ! openshell provider list 2>/dev/null | grep -qw '^gemini'; then
     [[ -n "${GEMINI_API_KEY:-}" ]] || { echo "❌ GEMINI_API_KEY is empty. Fill it in .env." >&2; exit 1; }
     openshell provider create --name gemini --type gemini-openai --credential GEMINI_API_KEY
+fi
+
+# Role openshell-user is not enough: a non-admin user also needs workspace membership, keyed by its Keycloak user id
+KC=https://keycloak-ingress-keycloak.$DOMAIN
+KC_TOKEN=$(curl -s "$KC/realms/master/protocol/openid-connect/token" -d grant_type=password -d client_id=admin-cli \
+    --data-urlencode username="$(oc get secret keycloak-admin -n keycloak -o jsonpath='{.data.username}' | base64 -d)" \
+    --data-urlencode password="$(oc get secret keycloak-admin -n keycloak -o jsonpath='{.data.password}' | base64 -d)" | jq -r .access_token)
+DEVELOPER_ID=$(curl -s -H "Authorization: Bearer $KC_TOKEN" "$KC/admin/realms/openshell/users?username=agent-developer&exact=true" | jq -r '.[0].id')
+if ! openshell workspace member list --workspace default 2>/dev/null | grep -q "$DEVELOPER_ID"; then
+    openshell workspace member add --workspace default --subject "$DEVELOPER_ID" --role user
 fi
 
 if ! openshell sandbox list 2>/dev/null | grep -qw '^opencode'; then

@@ -216,6 +216,7 @@ else
     echo "⏭️  Skip installation of the agent sandbox..."
 fi
 
+
 echo -e "\n🐚 ======================"
 echo -e "🐚 =      OpenShell      ="
 echo -e "🐚 ======================\n"

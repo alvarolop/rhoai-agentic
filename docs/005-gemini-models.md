@@ -63,12 +63,8 @@ Each agent expects a particular wire API. The only thing Gemini serves is OpenAI
 
 How we handle it, from simple to complete:
 
-1. **Local:** `.env` holds the key. Each agent reads `GEMINI_API_KEY`, plus `OPENAI_BASE_URL` for OpenAI SDK clients.
-2. **In OpenShell:** the key goes into an OpenShell **provider**, never into the sandbox. Copy agent-ops' `examples/rhoai/openai-compatible.yaml`, changing:
-   - host to `generativelanguage.googleapis.com`;
-   - paths to `/v1beta/openai/models` and `/v1beta/openai/chat/completions`.
-   
-   Agents then call `inference.local`, and the supervisor injects the key ([001](001-openshell-on-openshift.md#models-rhoai-or-maas-behind-a-provider)). Still unverified: whether `inference.local` accepts the `/v1beta/openai` prefix or only `/v1`.
+1. **Local:** `.env` holds the key as `GEMINI_API_KEY`. OpenAI SDK clients use it with base URL `https://generativelanguage.googleapis.com/v1beta/openai/`.
+2. **In OpenShell:** the key goes into an OpenShell **provider**, never into the sandbox: [`provider-gemini.yaml`](../05-openshell/sandbox/provider-gemini.yaml). The agent calls Google's own URL with a placeholder, and the supervisor swaps in the key, only for the allowed binary and paths. We did not need `inference.local`.
 3. **On the cluster:** the AI Gateway (MaaS + Praxis) gives every agent one endpoint. MaaS serves `chat/completions` for in-cluster models such as Gemma, and Praxis adds Responses on top. Gemini becomes one more backend, and swapping models never touches the agents.
 
 Open questions:

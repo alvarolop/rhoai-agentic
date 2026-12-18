@@ -97,7 +97,7 @@ Sources, checked 2026-12-14: the [Agent Ops wayfinder](https://opendatahub-io.gi
   - **CLI client** `openshell-cli-<x>`: public, PKCE plus device code, redirect `http://127.0.0.1/*`.
   - Groups mapped to the API client roles. Turn "Full Scope Allowed" off on the dashboard and CLI clients.
   - Gateway values: `oidc.audience=openshell-api-<x>`, `rolesClaim=resource_access.openshell-api-<x>.roles`, `adminRole` and `userRole`.
-- After login, every user still needs **workspace membership**: `openshell workspace member add --workspace default --subject <id> --role user`. Without it every call fails with `not a member of workspace 'default'`.
+- After login, every user without the admin role still needs **workspace membership**: `openshell workspace member add --workspace default --subject <id> --role user`. Without it every call fails with `not a member of workspace 'default'`.
 - Separate gateways are still needed to isolate teams: provider and sandbox records are global to a gateway, not per user. That maps onto the banking demo (one gateway per business unit).
 - SPIFFE per sandbox: the guide `agent-identity-openshift.md` uses upstream SPIRE charts (`spire-crds` 0.5.0, `spire` 0.29.0) with a `ClusterSPIFFEID` that selects supervisor pods, plus `server.providerTokenGrants.spiffe.enabled=true`. The deck points to ZTWIM, the OpenShift operator, instead; check which one 3.6 documents.
 
@@ -122,14 +122,19 @@ Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, Pos
 
 - **Argo CD and the gateway chart:** the encryption key Secret is generated with `lookup` + `randBytes`, so every render makes a new one and the stored credentials die. Create it once (`server.credentialStorage.existingSecret`, key `key-encryption-key`, `openssl rand -base64 32`). Also set `agentSandbox.preflight.enabled: false`.
 - **RuntimeClass admission:** with `defaultRuntimeClassName: kata`, sandbox creation fails with `RuntimeClass 'kata': external resource not admitted by required labels` until the RuntimeClass carries `openshell.ai/sandbox-attachable=true` and `openshell.ai/sandbox-attachable-workspace=default`. OSC owns it, so `auto-install.sh` labels it.
-- **Roles:** we use realm roles (`rolesClaim: realm_access.roles`) instead of PR #15's per-client roles: one gateway, so simpler. `openshell-admin` skips workspace membership.
+- **Roles:** we use realm roles (`rolesClaim: realm_access.roles`) instead of PR #15's per-client roles: one gateway, so simpler.
+  - `openshell-admin` (`agent-admin`, the automation client) sees every workspace.
+  - `openshell-user` alone gets 403 everywhere: the user also needs `openshell workspace member add --workspace default --subject <Keycloak user id> --role user`. The test does it for `agent-developer`. In the dashboard API it then sees `/api/v1/workspaces/default/sandboxes`, not `/api/v1/sandboxes` (admins only).
 - **CLI as a service account:** with `OPENSHELL_OIDC_CLIENT_SECRET` set, `gateway add` and `gateway login` use client credentials (client `openshell-automation`). There is no refresh token, so log in again on each run. The CLI also needs the gateway CA: `openshell-client-tls` key `ca.crt` into `~/.config/openshell/gateways/<name>/mtls/ca.crt`.
 - **OpenCode image** (`quay.io/aipcc/base-images/agentic/opencode:2.4.3`): the binary is `/usr/local/bin/opencode` (that path goes in the provider profile), and there is no curl. Pass the config as `OPENCODE_CONFIG_CONTENT`. A profile path accepts `*` (`/models-as-a-service/*/v1/chat/completions`).
 - **A permanent agent:** make the agent the main process (`-- opencode serve …`) with `--restart-policy always`. Checked on 0.1.3:
   - if the process dies, it restarts in about 15 s and keeps the workspace;
   - a cluster shutdown leaves the sandbox `Stopped`, and `openshell sandbox start` brings it back with its disk;
   - a pod deleted or replaced from outside ends in `Error` (the gateway logs `workload generation changed; suspending stale boundary`). `start` and `stop` both refuse it, so the only way out is to delete and recreate it.
-- **Opening a sandbox port:** `--expose 4096` publishes it at `<workspace>--<sandbox>.openshell.localhost`, which does not resolve outside. `openshell forward start 4096 <sandbox>` opens it on `127.0.0.1:4096` ([`connect.sh`](../05-openshell/connect.sh) wraps it). The CLI leaves its ssh child detached, so kill the whole process group to close it. OpenCode 2.4.3's web UI asks a new browser for a one-time pairing link: `opencode pair --url http://127.0.0.1:4096` inside the sandbox. Run the server as `opencode serve --service …`: without `--service`, `pair` starts a second hidden server and its links fail on port 4096 with "expired or already used". A public URL needs a wildcard SAN on the gateway certificate, DNS and a wildcard Route.
+- **Opening a sandbox port** ([`connect.sh`](../05-openshell/connect.sh) does all of this):
+  - `--expose 4096` publishes it at `<workspace>--<sandbox>.openshell.localhost`, which does not resolve outside. A public URL needs a wildcard SAN on the gateway certificate, DNS and a wildcard Route.
+  - `openshell forward start 4096 <sandbox>` opens it on `127.0.0.1:4096`, through the gateway Route. Same port number on both sides. The CLI leaves its ssh child detached, so kill the whole process group to close it.
+  - OpenCode 2.4.3's web UI asks a new browser for a one-time pairing link (5 minutes): `opencode pair --url http://127.0.0.1:4096` inside the sandbox. Run the server as `opencode serve --service …`: without `--service`, `pair` starts a second hidden server and its links fail with "expired or already used".
 - **Not on 3.6:** the gateway's MLflow trace relay needs 0.1.6-rhaiv.3 or later (RHOAI 3.7).
 
 ## Open questions
