@@ -129,7 +129,7 @@ Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, Pos
   - if the process dies, it restarts in about 15 s and keeps the workspace;
   - a cluster shutdown leaves the sandbox `Stopped`, and `openshell sandbox start` brings it back with its disk;
   - a pod deleted or replaced from outside ends in `Error` (the gateway logs `workload generation changed; suspending stale boundary`). `start` and `stop` both refuse it, so the only way out is to delete and recreate it.
-- **Opening a sandbox port:** `--expose 4096` publishes it at `<workspace>--<sandbox>.openshell.localhost`, which does not resolve outside. `openshell forward start 4096 <sandbox>` opens it on `127.0.0.1:4096`. A public URL needs a wildcard SAN on the gateway certificate, DNS and a wildcard Route.
+- **Opening a sandbox port:** `--expose 4096` publishes it at `<workspace>--<sandbox>.openshell.localhost`, which does not resolve outside. `openshell forward start 4096 <sandbox>` opens it on `127.0.0.1:4096` ([`connect.sh`](../05-openshell/connect.sh) wraps it). The CLI leaves its ssh child detached, so kill the whole process group to close it. OpenCode 2.4.3's web UI asks a new browser for a one-time pairing link: `opencode pair --url http://127.0.0.1:4096` inside the sandbox. A public URL needs a wildcard SAN on the gateway certificate, DNS and a wildcard Route.
 - **Not on 3.6:** the gateway's MLflow trace relay needs 0.1.6-rhaiv.3 or later (RHOAI 3.7).
 
 ## Open questions

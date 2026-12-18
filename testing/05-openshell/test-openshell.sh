@@ -86,6 +86,6 @@ sleep 3
 openshell logs opencode --source sandbox -n 200 2>/dev/null | grep -q 'DENIED .*api.github.com' \
     && ok "the denial is in the OCSF log (openshell logs opencode --source sandbox)" || bad "no OCSF denial for api.github.com"
 
-echo "💻 OpenCode web UI: openshell forward start 4096 opencode, then http://127.0.0.1:4096"
+echo "💻 OpenCode web UI: ./05-openshell/connect.sh"
 echo "🌐 https://dashboard-$NS.$DOMAIN (users agent-admin, agent-developer; password DEMO_USERS_PASSWORD in .env)"
 [[ $FAILS -eq 0 ]] && echo "🎊 All good" || { echo "❌ $FAILS failures"; exit 1; }
