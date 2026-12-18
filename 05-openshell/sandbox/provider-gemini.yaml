@@ -1,0 +1,22 @@
+# OpenShell provider profile for Google AI Studio, called directly without MaaS.
+# shortcut: only while AI Gateway guardrails break the MaaS external models (docs/005-gemini-models.md); go back to MaaS when fixed.
+id: gemini-openai
+display_name: Google AI Studio
+description: Gemini through its OpenAI-compatible API, with an AI Studio API key
+category: inference
+inference_capable: true
+credentials:
+  - name: api_key
+    env_vars: [GEMINI_API_KEY]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+endpoints:
+  - host: generativelanguage.googleapis.com
+    port: 443
+    protocol: rest
+    rules:
+      - allow: {method: GET, path: /v1beta/openai/models}
+      - allow: {method: POST, path: /v1beta/openai/chat/completions}
+    enforcement: enforce
+binaries: [/usr/local/bin/opencode]

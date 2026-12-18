@@ -1,10 +1,10 @@
 #!/bin/bash
 # Sets up the OpenShell demo, then checks it. Each setup step runs only once, so a rerun only checks:
 #   - registers the gateway in the openshell CLI as the admin service account openshell-automation
-#   - creates provider "maas" (a MaaS API key, stored in the gateway, never in the sandbox)
-#   - creates sandbox "opencode": OpenCode in a Kata VM, no network except MaaS, running "opencode serve" for good
-# Then: Kata, credential placeholder, OpenCode answers through MaaS, a request to GitHub is denied and logged.
-# Needs: oc (logged in), curl, jq, and the openshell CLI 0.1.3 (same version as the gateway chart):
+#   - creates providers "maas" (a MaaS API key) and "gemini" (GEMINI_API_KEY from .env): stored in the gateway, never in the sandbox
+#   - creates sandbox "opencode": OpenCode in a Kata VM, no network except those two, running "opencode serve" for good
+# Then: Kata, credential placeholder, OpenCode answers, a request to GitHub is denied and logged.
+# Needs: oc (logged in), curl, jq, .env, and the openshell CLI 0.1.3 (same version as the gateway chart):
 #   https://github.com/NVIDIA/OpenShell/releases/tag/v0.1.3
 
 set -uo pipefail
@@ -14,6 +14,7 @@ DIR=$(cd "$(dirname "$0")/../../05-openshell/sandbox" && pwd)
 ok()  { echo "  ✅ $*"; }
 bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
+set -a; . "$DIR/../../.env"; set +a
 oc whoami &> /dev/null || { echo "❌ You are not logged in. Please log in and run the script again." >&2; exit 1; }
 echo "🐚 Setup"
 . "$DIR/../cli-login.sh"
@@ -33,15 +34,31 @@ if ! openshell provider list 2>/dev/null | grep -qw '^maas'; then
     OPENAI_API_KEY=$OPENAI_API_KEY openshell provider create --name maas --type maas-openai --credential OPENAI_API_KEY
 fi
 
+if ! openshell profile list 2>/dev/null | grep -qw gemini-openai; then
+    openshell profile import -f "$DIR/provider-gemini.yaml"
+fi
+
+if ! openshell provider list 2>/dev/null | grep -qw '^gemini'; then
+    [[ -n "${GEMINI_API_KEY:-}" ]] || { echo "❌ GEMINI_API_KEY is empty. Fill it in .env." >&2; exit 1; }
+    openshell provider create --name gemini --type gemini-openai --credential GEMINI_API_KEY
+fi
+
 if ! openshell sandbox list 2>/dev/null | grep -qw '^opencode'; then
-    OPENCODE_CONFIG=$(jq -c -n --arg url "https://$MAAS_HOST/models-as-a-service/gemini-flash-lite/v1" '{
-        "$schema": "https://opencode.ai/config.json", model: "maas/gemini-flash-lite", autoupdate: false, share: "disabled",
-        providers: {maas: {name: "OpenShift AI MaaS", package: "@opencode/ai/providers/openai-compatible",
-            settings: {baseURL: $url, apiKey: "{env:OPENAI_API_KEY}"},
-            models: {"gemini-flash-lite": {modelID: "gemini-flash-lite", capabilities: {tools: true, input: ["text"], output: ["text"]},
-                limit: {context: 1000000, output: 65536}}}}}}')
+    # shortcut: the default model skips MaaS while AI Gateway guardrails break its external models (docs/005); set maas/gemini-flash-lite back when fixed
+    MODEL=google/gemini-3.5-flash-lite
+    OPENCODE_CONFIG=$(jq -c -n --arg url "https://$MAAS_HOST/models-as-a-service/gemini-flash-lite/v1" --arg model "$MODEL" '{
+        "$schema": "https://opencode.ai/config.json", model: $model, autoupdate: false, share: "disabled",
+        providers: {
+            maas: {name: "OpenShift AI MaaS", package: "@opencode/ai/providers/openai-compatible",
+                settings: {baseURL: $url, apiKey: "{env:OPENAI_API_KEY}"},
+                models: {"gemini-flash-lite": {modelID: "gemini-flash-lite", capabilities: {tools: true, input: ["text"], output: ["text"]},
+                    limit: {context: 1000000, output: 65536}}}},
+            google: {name: "Google AI Studio", package: "@opencode/ai/providers/openai-compatible",
+                settings: {baseURL: "https://generativelanguage.googleapis.com/v1beta/openai", apiKey: "{env:GEMINI_API_KEY}"},
+                models: {"gemini-3.5-flash-lite": {modelID: "gemini-3.5-flash-lite", capabilities: {tools: true, input: ["text"], output: ["text"]},
+                    limit: {context: 1000000, output: 65536}}}}}}')
     openshell sandbox create --name opencode --from quay.io/aipcc/base-images/agentic/opencode:2.4.3 \
-        --provider maas --policy "$DIR/policy-deny-network.yaml" \
+        --provider maas --provider gemini --policy "$DIR/policy-deny-network.yaml" \
         --env "OPENCODE_CONFIG_CONTENT=$OPENCODE_CONFIG" --env OPENCODE_DISABLE_MODELS_FETCH=1 --env OPENCODE_DISABLE_AUTOUPDATE=1 \
         --restart-policy always --expose 4096 --no-tty --detach -- opencode serve --service --hostname 127.0.0.1 --port 4096
 fi
@@ -54,11 +71,11 @@ openshell status 2>/dev/null | grep -q 'Status: Connected' && ok "CLI connected 
 
 [[ $(oc get pod default--opencode -n $NS -o jsonpath='{.spec.runtimeClassName}') == kata ]] && ok "sandbox pod runs with runtimeClass kata" || bad "sandbox pod is not on kata"
 
-openshell sandbox exec opencode -- sh -c 'case "$OPENAI_API_KEY" in openshell:resolve:*) echo placeholder;; esac' 2>/dev/null | grep -q placeholder \
-    && ok "the sandbox only sees a credential placeholder" || bad "the sandbox sees something else as OPENAI_API_KEY"
+openshell sandbox exec opencode -- sh -c 'case "$OPENAI_API_KEY$GEMINI_API_KEY" in openshell:resolve:*openshell:resolve:*) echo placeholder;; esac' 2>/dev/null | grep -q placeholder \
+    && ok "the sandbox only sees credential placeholders" || bad "the sandbox sees a real key"
 
 OUT=$(openshell sandbox exec opencode -- sh -c 'cd /tmp && timeout 120 opencode run --standalone "Reply with exactly: OK" </dev/null 2>&1')
-[[ $OUT == *OK* ]] && ok "OpenCode answers through MaaS" || bad "OpenCode did not answer: ${OUT: -200}"
+[[ $OUT == *OK* ]] && ok "OpenCode answers through its model provider" || bad "OpenCode did not answer: ${OUT: -200}"
 
 openshell sandbox exec opencode -- node -e 'fetch("http://127.0.0.1:4096/doc").then(r=>console.log(r.status))' 2>/dev/null | grep -q 200 \
     && ok "opencode serve is up on port 4096" || bad "opencode serve does not answer"
