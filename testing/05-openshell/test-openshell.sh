@@ -61,8 +61,10 @@ if ! openshell sandbox list 2>/dev/null | grep -qw '^opencode'; then
         --provider maas --policy "$DIR/policy-deny-network.yaml" \
         --env "OPENCODE_CONFIG_CONTENT=$OPENCODE_CONFIG" --env OPENCODE_DISABLE_MODELS_FETCH=1 --env OPENCODE_DISABLE_AUTOUPDATE=1 \
         --no-tty --detach -- sleep infinity
-    for _ in $(seq 36); do openshell sandbox list 2>/dev/null | grep -q '^opencode .*Ready' && break; sleep 5; done
 fi
+# A cluster shutdown ends the pod and OpenShell keeps the sandbox Stopped (workspace kept) until someone starts it
+openshell sandbox list 2>/dev/null | grep -q '^opencode .*Stopped' && openshell sandbox start opencode
+for _ in $(seq 36); do openshell sandbox list 2>/dev/null | grep -q '^opencode .*Ready' && break; sleep 5; done
 
 echo "🔬 Checks"
 openshell status 2>/dev/null | grep -q 'Status: Connected' && ok "CLI connected to the gateway" || bad "CLI cannot reach the gateway"
