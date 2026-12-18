@@ -36,7 +36,7 @@ Each chapter builds on the one before. Run its test first: it also leaves the de
    - It only sees a placeholder for its MaaS key; the supervisor injects the real one, and only for the `opencode` binary.
    - Ask it to fetch any website: the request is denied.
    - See every allow and deny with `openshell logs opencode --source sandbox`, or in the OpenShell dashboard (`agent-admin`).
-   - Try it yourself with `openshell sandbox exec opencode -- opencode run --standalone "<task>"`.
+   - It runs for good (`opencode serve`, restarted if it dies). Open its web UI with `openshell forward start 4096 opencode` and http://127.0.0.1:4096.
 
 ## Architecture
 

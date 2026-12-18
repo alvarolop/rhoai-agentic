@@ -125,6 +125,11 @@ Argo CD app with three Helm sources: our chart (namespace `rhoai-openshell`, Pos
 - **Roles:** we use realm roles (`rolesClaim: realm_access.roles`) instead of PR #15's per-client roles: one gateway, so simpler. `openshell-admin` skips workspace membership.
 - **CLI as a service account:** with `OPENSHELL_OIDC_CLIENT_SECRET` set, `gateway add` and `gateway login` use client credentials (client `openshell-automation`). There is no refresh token, so log in again on each run. The CLI also needs the gateway CA: `openshell-client-tls` key `ca.crt` into `~/.config/openshell/gateways/<name>/mtls/ca.crt`.
 - **OpenCode image** (`quay.io/aipcc/base-images/agentic/opencode:2.4.3`): the binary is `/usr/local/bin/opencode` (that path goes in the provider profile), and there is no curl. Pass the config as `OPENCODE_CONFIG_CONTENT`. A profile path accepts `*` (`/models-as-a-service/*/v1/chat/completions`).
+- **A permanent agent:** make the agent the main process (`-- opencode serve …`) with `--restart-policy always`. Checked on 0.1.3:
+  - if the process dies, it restarts in about 15 s and keeps the workspace;
+  - a cluster shutdown leaves the sandbox `Stopped`, and `openshell sandbox start` brings it back with its disk;
+  - a pod deleted or replaced from outside ends in `Error` (the gateway logs `workload generation changed; suspending stale boundary`). `start` and `stop` both refuse it, so the only way out is to delete and recreate it.
+- **Opening a sandbox port:** `--expose 4096` publishes it at `<workspace>--<sandbox>.openshell.localhost`, which does not resolve outside. `openshell forward start 4096 <sandbox>` opens it on `127.0.0.1:4096`. A public URL needs a wildcard SAN on the gateway certificate, DNS and a wildcard Route.
 - **Not on 3.6:** the gateway's MLflow trace relay needs 0.1.6-rhaiv.3 or later (RHOAI 3.7).
 
 ## Open questions

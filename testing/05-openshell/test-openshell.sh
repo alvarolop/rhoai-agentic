@@ -2,7 +2,7 @@
 # Sets up the OpenShell demo, then checks it. Each setup step runs only once, so a rerun only checks:
 #   - registers the gateway in the openshell CLI as the admin service account openshell-automation
 #   - creates provider "maas" (a MaaS API key, stored in the gateway, never in the sandbox)
-#   - creates sandbox "opencode": OpenCode in a Kata VM, no network except MaaS
+#   - creates sandbox "opencode": OpenCode in a Kata VM, no network except MaaS, running "opencode serve" for good
 # Then: Kata, credential placeholder, OpenCode answers through MaaS, a request to GitHub is denied and logged.
 # Needs: oc (logged in), curl, jq, and the openshell CLI 0.1.3 (same version as the gateway chart):
 #   https://github.com/NVIDIA/OpenShell/releases/tag/v0.1.3
@@ -60,7 +60,7 @@ if ! openshell sandbox list 2>/dev/null | grep -qw '^opencode'; then
     openshell sandbox create --name opencode --from quay.io/aipcc/base-images/agentic/opencode:2.4.3 \
         --provider maas --policy "$DIR/policy-deny-network.yaml" \
         --env "OPENCODE_CONFIG_CONTENT=$OPENCODE_CONFIG" --env OPENCODE_DISABLE_MODELS_FETCH=1 --env OPENCODE_DISABLE_AUTOUPDATE=1 \
-        --no-tty --detach -- sleep infinity
+        --restart-policy always --expose 4096 --no-tty --detach -- opencode serve --hostname 127.0.0.1 --port 4096
 fi
 # A cluster shutdown ends the pod and OpenShell keeps the sandbox Stopped (workspace kept) until someone starts it
 openshell sandbox list 2>/dev/null | grep -q '^opencode .*Stopped' && openshell sandbox start opencode
@@ -77,11 +77,15 @@ openshell sandbox exec opencode -- sh -c 'case "$OPENAI_API_KEY" in openshell:re
 OUT=$(openshell sandbox exec opencode -- sh -c 'cd /tmp && timeout 120 opencode run --standalone "Reply with exactly: OK" </dev/null 2>&1')
 [[ $OUT == *OK* ]] && ok "OpenCode answers through MaaS" || bad "OpenCode did not answer: ${OUT: -200}"
 
+openshell sandbox exec opencode -- node -e 'fetch("http://127.0.0.1:4096/doc").then(r=>console.log(r.status))' 2>/dev/null | grep -q 200 \
+    && ok "opencode serve is up on port 4096" || bad "opencode serve does not answer"
+
 openshell sandbox exec opencode -- node -e 'fetch("https://api.github.com/zen").then(()=>console.log("open"),()=>console.log("blocked"))' 2>/dev/null | grep -q blocked \
     && ok "node cannot reach api.github.com" || bad "node reached api.github.com"
 sleep 3
 openshell logs opencode --source sandbox -n 200 2>/dev/null | grep -q 'DENIED .*api.github.com' \
     && ok "the denial is in the OCSF log (openshell logs opencode --source sandbox)" || bad "no OCSF denial for api.github.com"
 
+echo "💻 OpenCode web UI: openshell forward start 4096 opencode, then http://127.0.0.1:4096"
 echo "🌐 https://dashboard-$NS.$DOMAIN (users agent-admin, agent-developer; password DEMO_USERS_PASSWORD in .env)"
 [[ $FAILS -eq 0 ]] && echo "🎊 All good" || { echo "❌ $FAILS failures"; exit 1; }
