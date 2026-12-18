@@ -5,7 +5,8 @@ clusterDomain: ""
 namespace: rhoai-agents   # created by auto-install.sh (ns-rhoai-agents.yaml)
 
 opencode:
-  image: ghcr.io/anomalyco/opencode:2.6.1
+  # Red Hat AI agentic image (AIPCC), the same one 06-openshell/new-agent.sh uses
+  image: quay.io/aipcc/base-images/agentic/opencode:2.4.3
   # kata: the pod runs in its own microVM (01-kata/KataConfig.yaml). "" for plain runc.
   runtimeClassName: kata
   storage: 10Gi   # /workspace: code, and HOME (sessions, auth)

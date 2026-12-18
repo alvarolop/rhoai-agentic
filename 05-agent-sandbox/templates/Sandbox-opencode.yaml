@@ -27,10 +27,11 @@ spec:
       containers:
         - name: opencode
           image: {{ .Values.opencode.image }}
-          args: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+          # The image entrypoint runs its arguments as the command
+          args: ["opencode", "serve", "--hostname", "0.0.0.0", "--port", "4096"]
           workingDir: /workspace
           env:
-            # The image expects /root; OpenShift runs it as a random UID
+            # On the workspace volume, so sessions and auth survive a restart
             - name: HOME
               value: /workspace
           envFrom:
