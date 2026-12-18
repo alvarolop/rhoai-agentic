@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." && [[ -f .env ]] && { set -a; source .env; set +a; }
 
-NS=mcp-demo; SERVER=openshift; FAILS=0
+NS=rhoai-agents; SERVER=openshift; FAILS=0
 ok()  { echo "  ✅ $*"; }
 bad() { echo "  ❌ $*"; FAILS=$((FAILS+1)); }
 
@@ -15,7 +15,7 @@ oc whoami &> /dev/null || { echo "❌ You are not logged in. Please log in and r
 [[ -n "${DEMO_USERS_PASSWORD:-}" ]] || { echo "❌ DEMO_USERS_PASSWORD is empty. Export it or fill it in .env." >&2; exit 1; }
 MCP="https://$(oc get route mcp-gateway -n openshift-ingress -o jsonpath='{.spec.host}')/mcp"
 ISSUER=$(oc get mcpgatewayextension mcp-gateway -n mcp-system -o jsonpath='{.spec.oauthProtectedResource.authorizationServers[0]}')
-POD=$(oc get pods -n "$NS" -o jsonpath='{.items[0].metadata.name}')
+POD=$(oc get pods -n "$NS" -l mcp-server=$SERVER -o jsonpath='{.items[0].metadata.name}')
 
 token() {
     curl -sS "$ISSUER/protocol/openid-connect/token" -d grant_type=password -d client_id=mcp-client \

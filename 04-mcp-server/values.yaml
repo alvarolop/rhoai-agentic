@@ -1,6 +1,6 @@
 # OpenShift MCP server from the RHOAI MCP catalog (com.redhat/openshift-mcp-server)
 server:
-  namespace: mcp-demo
+  namespace: rhoai-agents   # created here; 05-agent-sandbox uses it too
   name: openshift
   image: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9:1.1
 

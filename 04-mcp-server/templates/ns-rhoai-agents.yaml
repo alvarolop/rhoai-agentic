@@ -1,12 +1,13 @@
 ---
+# Shared by everything of the demo that is not platform: this MCP server and the agent of 05-agent-sandbox.
 # A Data Science project, so the agents show up in the RHOAI dashboard next to the other rhoai-* projects
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: {{ .Values.namespace }}
+  name: {{ .Values.server.namespace }}
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
     openshift.io/display-name: RHOAI - Agents
-    openshift.io/description: Coding agents in Kata sandboxes, using models through MaaS
+    openshift.io/description: Agents in Kata sandboxes and the MCP servers they use
   labels:
     opendatahub.io/dashboard: 'true'

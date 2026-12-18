@@ -14,7 +14,7 @@ usersPassword: ""
 
 # The MCPServer of 04-mcp-server: its tool roles live in a Keycloak client named after its registration
 server:
-  namespace: mcp-demo
+  namespace: rhoai-agents
   name: openshift
 
 # Per-tool access, enforced by the gateway. Keep in step with tools in 04-mcp-server/values.yaml.

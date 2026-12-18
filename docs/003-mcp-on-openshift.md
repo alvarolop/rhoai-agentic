@@ -62,10 +62,10 @@ spec:
 
 `INSTALL_MCP_GATEWAY` (gateway, realm, AuthPolicies) and `INSTALL_MCP_SERVER` (the `MCPServer`) in `auto-install.sh`; test with `testing/03-mcp-gateway/test-mcp-gateway.sh`.
 
-- **Shape:** Gateway `mcp-gateway` in `openshift-ingress` (listeners `mcp` and `mcps` on HTTP 8080, ClusterIP service, edge Route `mcp.<apps domain>`), `MCPGatewayExtension` in `mcp-system`, Keycloak realm `mcp` in the rhoai-gitops Keycloak, OpenShift MCP server from the catalog as `MCPServer` `mcp-demo/openshift` with `spec.gateway.provider: kuadrant`.
-- **Access:** group `mcp-users` gets `pods_list_in_namespace` and `pods_get`; `mcp-operators` also gets `pods_log`. Users `mcp-user` and `mcp-operator`, password `DEMO_USERS_PASSWORD` in `.env`. The server's ServiceAccount only has `view` on `mcp-demo`.
+- **Shape:** Gateway `mcp-gateway` in `openshift-ingress` (listeners `mcp` and `mcps` on HTTP 8080, ClusterIP service, edge Route `mcp.<apps domain>`), `MCPGatewayExtension` in `mcp-system`, Keycloak realm `mcp` in the rhoai-gitops Keycloak, OpenShift MCP server from the catalog as `MCPServer` `rhoai-agents/openshift` (the namespace it shares with the agents) with `spec.gateway.provider: kuadrant`.
+- **Access:** group `mcp-users` gets `pods_list_in_namespace` and `pods_get`; `mcp-operators` also gets `pods_log`. Users `mcp-user` and `mcp-operator`, password `DEMO_USERS_PASSWORD` in `.env`. The server's ServiceAccount only has `view` on `rhoai-agents`, so it sees the agents' pods and nothing else.
 - **Traps we hit:**
-  - The kuadrant provider names the `MCPServerRegistration` **`<MCPServer>-gateway-binding`**, so the Keycloak client holding the tool roles is `mcp-demo/openshift-gateway-binding`, not `mcp-demo/openshift`.
+  - The kuadrant provider names the `MCPServerRegistration` **`<MCPServer>-gateway-binding`**, so the Keycloak client holding the tool roles is `rhoai-agents/openshift-gateway-binding`, not `rhoai-agents/openshift`.
   - Every request returned **500** (`gRPC status code is not OK` in the gateway log) until the Gateway got `security.opendatahub.io/authorino-tls-bootstrap: "true"`: RHOAI runs Authorino with TLS, and odh-model-controller only adds the TLS EnvoyFilter (`<gateway>-authn-ssl`) to annotated gateways.
   - The gateway forwards the user's Keycloak token, and the server passes it to the Kubernetes API ("the server has asked for the client to provide credentials"). `cluster_auth_mode = "kubeconfig"` in `config.toml` makes it use its ServiceAccount.
   - Roles are `tool:<name>` (RHCL 1.5 and upstream main); the RHCL 1.3 docs used bare tool names.
