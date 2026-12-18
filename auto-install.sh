@@ -274,6 +274,11 @@ if [[ "$INSTALL_OPENSHELL" =~ ^([Tt]rue|[Yy]es|[1])$ ]]; then
         CLUSTER_DOMAIN=$CLUSTER_DOMAIN envsubst '$CLUSTER_DOMAIN' | oc apply -f -
     wait_for_application openshell
 
+    # The chart creates the client certificate only in its own namespace; the agents' supervisors mount it where they run
+    echo -e "\n4️⃣ Copy the gateway client certificate to rhoai-agents, where the OpenShell agents run"
+    oc get secret openshell-client-tls -n rhoai-openshell -o json | \
+        jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: "rhoai-agents"}}' | oc apply -f -
+
     echo -e "\n\t🌐 Dashboard: https://$(oc get route openshell-dashboard -n rhoai-openshell -o jsonpath='{.spec.host}') (users agent-admin, agent-developer)"
 else
     echo "⏭️  Skip installation of OpenShell..."
